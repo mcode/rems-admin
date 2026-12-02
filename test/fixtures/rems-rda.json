@@ -1,0 +1,13 @@
+{
+  "patient": {
+    "resourceType": "Patient",
+    "id": "rda-test-patient",
+    "name": [{ "given": ["Synthetic"], "family": "RdaFixture" }],
+    "birthDate": "1990-01-01"
+  },
+  "pharmacy": {
+    "resourceType": "HealthcareService",
+    "id": "rda-test-pharmacy",
+    "identifier": [{ "system": "http://hl7.org/fhir/sid/us-npi", "value": "1234567893" }]
+  }
+}

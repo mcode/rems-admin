@@ -1,5 +1,6 @@
 import cors, { CorsOptions } from 'cors';
 import bodyParser from 'body-parser';
+import type { ErrorRequestHandler } from 'express';
 import container from './lib/winston';
 import morgan from 'morgan';
 import { CdsService } from './rems-cds-hooks/resources/CdsService';
@@ -7,7 +8,7 @@ import remsService from './hooks/rems.ordersign';
 import orderSelectService from './hooks/rems.orderselect';
 import patientViewService from './hooks/rems.patientview';
 import encounterStartService from './hooks/rems.encounterstart';
-import { Server } from '@projecttacoma/node-fhir-server-core';
+import { Server, ServerError } from '@projecttacoma/node-fhir-server-core';
 import Etasu from './lib/etasu';
 import Ncpdp from './ncpdp/script';
 import Api from './lib/api_routes';
@@ -140,6 +141,29 @@ class REMSServer extends Server {
   configureUIEndpoints() {
     this.app.use('/api/', Api);
     return this;
+  }
+
+  setErrorRoutes() {
+    const handleMalformedRemsJson: ErrorRequestHandler = (error, request, response, next) => {
+      if (
+        error?.type !== 'entity.parse.failed' ||
+        request.method !== 'POST' ||
+        !request.is(['application/fhir+json', 'application/json+fhir', 'application/json'])
+      ) {
+        return next(error);
+      }
+
+      const diagnostics = 'Request body must be valid JSON';
+      response.type('application/fhir+json');
+      next(
+        new ServerError(diagnostics, {
+          statusCode: 400,
+          issue: [{ severity: 'error', code: 'invalid', diagnostics }]
+        })
+      );
+    };
+    this.app.use(/^\/4_0_0\/GuidanceResponse\/\$rems-(?:rda|etasu)\/?$/i, handleMalformedRemsJson);
+    return super.setErrorRoutes();
   }
 
   /**
