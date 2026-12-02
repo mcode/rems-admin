@@ -25,10 +25,12 @@ import axios from 'axios';
 import { ServicePrefetch } from '../rems-cds-hooks/resources/CdsService';
 import { hydrate } from '../rems-cds-hooks/prefetch/PrefetchHydrator';
 import {
+  createNewOrderSignRemsCase,
   createNewRemsCaseFromCDSHook,
   createsCaseAtOrderSign,
   getPatientDrugCaseKey,
   normalizePharmacyReference,
+  normalizePractitionerReference,
   handleStakeholderChangesAndRecordEvent
 } from '../lib/etasu';
 
@@ -527,9 +529,10 @@ export const handleCardOrder = async (
   const fhirServer = hook.fhirServer ? String(hook.fhirServer) : undefined;
   const orderSignCreatesCase = drug && createsCaseAtOrderSign(drug);
   const practitionerReference = orderSignCreatesCase
-    ? hook.context.userId
+    ? normalizePractitionerReference(hook.context.userId)
     : request.requester?.reference || '';
   const medicationRequestReference = `${request.resourceType}/${request.id}`;
+  const prefetchedPharmacyReference = pharmacy?.id ? `HealthcareService/${pharmacy.id}` : '';
 
   let remsCase: RemsCase | null =
     patient && code ? await remsCaseCollection.findOne(getPatientDrugCaseKey(patient, code)) : null;
@@ -539,12 +542,12 @@ export const handleCardOrder = async (
       remsCase,
       drug,
       practitionerReference,
-      pharmacyReference,
+      orderSignCreatesCase ? pharmacyReference : prefetchedPharmacyReference,
       medicationRequestReference,
       fhirServer
     );
   } else if (!remsCase && orderSign && orderSignCreatesCase && drug && patient) {
-    remsCase = await createNewRemsCaseFromCDSHook(
+    remsCase = await createNewOrderSignRemsCase(
       patient,
       drug,
       practitionerReference,
@@ -553,6 +556,28 @@ export const handleCardOrder = async (
       medicationRequestReference,
       fhirServer
     );
+  } else if (
+    !remsCase &&
+    !orderSignCreatesCase &&
+    drug &&
+    patient &&
+    fhirServer &&
+    drug.requirements.some(requirement => requirement.requiredToDispense)
+  ) {
+    try {
+      remsCase = await createNewRemsCaseFromCDSHook(
+        patient,
+        drug,
+        practitionerReference,
+        prefetchedPharmacyReference,
+        `Patient/${patient.id}`,
+        medicationRequestReference,
+        fhirServer
+      );
+      console.log(`Created REMS case from CDS Hook with originating server: ${fhirServer}`);
+    } catch (error) {
+      console.error('Failed to create REMS case from CDS Hook:', error);
+    }
   }
 
   const patientId = hook.context.patientId?.replace(/^Patient\//, '');
