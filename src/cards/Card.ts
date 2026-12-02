@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { Resource } from 'fhir/r4';
 
 interface Source {
@@ -12,7 +13,7 @@ export interface Action {
 }
 export interface Suggestion {
   label: string;
-  uuid?: string;
+  uuid: string;
   actions: Action[];
 }
 export interface Link {
@@ -24,15 +25,22 @@ export interface Link {
 type linkType = 'absolute' | 'smart';
 type indicatorType = 'info' | 'warning' | 'critical';
 export default class Card {
+  uuid: string;
   summary: string;
   detail?: string;
   indicator: indicatorType;
   source: Source;
   suggestions?: Suggestion[];
-  selectionBehavior?: string;
+  selectionBehavior?: 'at-most-one' | 'any';
   links?: Link[];
 
-  constructor(summary: string, detail: string, source: Source, indicator: indicatorType = 'info') {
+  constructor(
+    summary: string,
+    detail: string | undefined,
+    source: Source,
+    indicator: indicatorType = 'info'
+  ) {
+    this.uuid = randomUUID();
     this.summary = summary;
     this.detail = detail;
     this.source = source;
@@ -43,18 +51,13 @@ export default class Card {
     return this;
   }
   addSuggestions(suggestions: Suggestion[]) {
-    if (this.suggestions) {
-      this.suggestions = this.suggestions.concat(suggestions);
-    } else {
-      this.suggestions = suggestions;
+    if (suggestions.length) {
+      this.suggestions = (this.suggestions ?? []).concat(suggestions);
+      this.selectionBehavior ??= 'any';
     }
   }
   addSuggestion(suggestion: Suggestion) {
-    if (this.suggestions) {
-      this.suggestions?.push(suggestion);
-    } else {
-      this.suggestions = [suggestion];
-    }
+    this.addSuggestions([suggestion]);
   }
   addLinks(links: Link[]) {
     if (this.links) {

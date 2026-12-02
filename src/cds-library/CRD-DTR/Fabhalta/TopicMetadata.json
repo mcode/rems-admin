@@ -1,0 +1,17 @@
+{
+  "topic": "Fabhalta",
+  "payers": [
+    "cms"
+  ],
+  "mappings": [
+    {
+      "codeSystem": "rxnorm",
+      "codes": [
+        "2671075"
+      ]
+    }
+  ],
+  "fhirVersions": [
+    "R4"
+  ]
+}

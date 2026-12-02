@@ -1,0 +1,508 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "FabhaltaPrescriberEnrollmentForm",
+  "name": "FabhaltaPrescriberEnrollmentForm",
+  "title": "Fabhalta REMS Prescriber Enrollment Form",
+  "status": "draft",
+  "subjectType": [
+    "Practitioner"
+  ],
+  "date": "2026-07-16",
+  "publisher": "FDA-REMS",
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/StructureDefinition/cqf-library",
+      "valueCanonical": "http://hl7.org/fhir/us/davinci-dtr/Library/FabhaltaPrescriberEnrollment-prepopulation"
+    }
+  ],
+  "item": [
+    {
+      "linkId": "1",
+      "text": "Prescriber Information",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "1.1",
+          "text": "First Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".FirstName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.2",
+          "text": "Middle Initial",
+          "type": "string",
+          "required": false,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".MiddleInitial"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.3",
+          "text": "Last Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".LastName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.4",
+          "text": "National Provider Identifier (NPI)",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".NPI"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.5",
+          "text": "Specialty",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "hematology-oncology",
+                "display": "Hematology/Oncology"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "immunology",
+                "display": "Immunology"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "internal-medicine",
+                "display": "Internal Medicine"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "nephrology",
+                "display": "Nephrology"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "neurology",
+                "display": "Neurology"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "rheumatology",
+                "display": "Rheumatology"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "other",
+                "display": "Other"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.6",
+          "text": "Other Specialty (please specify)",
+          "type": "string",
+          "required": true,
+          "enableWhen": [
+            {
+              "question": "1.5",
+              "operator": "=",
+              "answerCoding": {
+                "code": "other"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.7",
+          "text": "Credentials",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "MD",
+                "display": "MD"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "DO",
+                "display": "DO"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "PA",
+                "display": "PA"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "APRN",
+                "display": "APRN"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "other",
+                "display": "Other"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.8",
+          "text": "Other Credentials (please specify)",
+          "type": "string",
+          "required": true,
+          "enableWhen": [
+            {
+              "question": "1.7",
+              "operator": "=",
+              "answerCoding": {
+                "code": "other"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.9",
+          "text": "Office Practice or Clinic Name",
+          "type": "string",
+          "required": false,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".OrgName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.10",
+          "text": "Address Line 1",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".AddressLine1"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.11",
+          "text": "Address Line 2",
+          "type": "string",
+          "required": false,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".AddressLine2"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.12",
+          "text": "City",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".City"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.13",
+          "text": "State",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".State"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.14",
+          "text": "ZIP",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".Zip"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.15",
+          "text": "Preferred Method of Contact",
+          "type": "choice",
+          "required": false,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "fax",
+                "display": "Fax"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "email",
+                "display": "Email"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.16",
+          "text": "Email",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".Email"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.17",
+          "text": "Office Phone",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".Phone"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.18",
+          "text": "Office Fax",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".Fax"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.19",
+          "text": "Alternative Office Phone",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "linkId": "2",
+      "text": "Primary Office Contact (Optional)",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "2.1",
+          "text": "First Name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "linkId": "2.2",
+          "text": "Last Name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "linkId": "2.3",
+          "text": "Title",
+          "type": "string",
+          "required": false
+        },
+        {
+          "linkId": "2.4",
+          "text": "Office Phone",
+          "type": "string",
+          "required": false
+        },
+        {
+          "linkId": "2.5",
+          "text": "Office Fax",
+          "type": "string",
+          "required": false
+        },
+        {
+          "linkId": "2.6",
+          "text": "Email",
+          "type": "string",
+          "required": true,
+          "enableWhen": [
+            {
+              "question": "2.1",
+              "operator": "exists",
+              "answerBoolean": true
+            },
+            {
+              "question": "2.2",
+              "operator": "exists",
+              "answerBoolean": true
+            },
+            {
+              "question": "2.3",
+              "operator": "exists",
+              "answerBoolean": true
+            },
+            {
+              "question": "2.4",
+              "operator": "exists",
+              "answerBoolean": true
+            },
+            {
+              "question": "2.5",
+              "operator": "exists",
+              "answerBoolean": true
+            },
+            {
+              "question": "2.7",
+              "operator": "exists",
+              "answerBoolean": true
+            }
+          ],
+          "enableBehavior": "any"
+        },
+        {
+          "linkId": "2.7",
+          "text": "Preferred Method of Contact",
+          "type": "choice",
+          "required": false,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "fax",
+                "display": "Fax"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "email",
+                "display": "Email"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "3",
+      "text": "Prescriber Attestations",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "3.1",
+          "text": "By completing, signing, and submitting this form, I acknowledge and agree that: I have read and understand the FABHALTA Prescribing Information, Healthcare Provider Safety Brochure, Patient Guide, and Patient Safety Card.\nBefore treatment initiation, I must:\n• Assess the patient for unresolved serious infections caused by encapsulated bacteria.\n• For patients with an unresolved serious infection caused by encapsulated bacteria: Not initiate FABHALTA.\n• Assess the patient’s vaccination status for Neisseria meningitidis serogroups A, C, W, Y, and B; and Streptococcus pneumoniae and vaccinate, as needed, according to the current Advisory Committee on Immunization Practices (ACIP) recommendations.\n• For patients who are not up to date with meningococcal and pneumococcal vaccines at least 2 weeks prior to initiation of treatment and who must start FABHALTA urgently: Provide the patient with a prescription for antibacterial drug prophylaxis.\n• Counsel the patient using the Patient Guide and Patient Safety Card. Provide a copy of the materials to the patient.\n• Counsel the patient on the need to carry the Patient Safety Card at all times during treatment and for 2 weeks following the last dose of FABHALTA.\nDuring treatment, I must:\n• Assess the patient for early signs and symptoms of serious bacterial infection and evaluate immediately, if infection is suspected.\n• Vaccinate patients as needed according to the current ACIP recommendations.\nAt all times, I must:\n• Report adverse events suggestive of serious bacterial infections, including the patient’s clinical outcomes, to Novartis Pharmaceuticals Corporation by phone at 1-888-669-6682.\nI understand that if I do not maintain compliance with the requirements of the REMS, I will no longer be able to prescribe FABHALTA.\nI understand that the FABHALTA REMS and its agents or contractors may contact me to support the administration of the REMS.\nBy completing and submitting this form as directed above and receiving certification confirmation, you will be certified in the REMS. You will receive confirmation of your certification via your preferred method of contact.",
+          "type": "display"
+        },
+        {
+          "linkId": "3.2",
+          "text": "I acknowledge and agree to the prescriber attestations.",
+          "type": "boolean",
+          "required": true
+        }
+      ]
+    },
+    {
+      "linkId": "4",
+      "text": "Signature",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "4.1",
+          "text": "Prescriber Signature (typed name)",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "4.2",
+          "text": "Signature Date",
+          "type": "date",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"FabhaltaPrescriberEnrollmentPrepopulation\".Today"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

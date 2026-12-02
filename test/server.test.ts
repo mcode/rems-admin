@@ -11,9 +11,10 @@ import QuestionnaireModel from '../src/lib/schemas/resources/Questionnaire';
 describe('REMSServer class', () => {
   let server: REMSServer;
 
+  // Allow FHIR services to load on a cold CI runner.
   beforeEach(() => {
     server = new REMSServer(config.fhirServerConfig);
-  });
+  }).timeout(60000);
 
   it('method: constructor', () => {
     expect(server).to.be.instanceOf(REMSServer);
