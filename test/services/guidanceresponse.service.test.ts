@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import type { Server } from 'node:http';
 import { randomUUID } from 'node:crypto';
+import sinon from 'sinon';
 import type {
   Bundle,
   Coding,
@@ -23,6 +24,7 @@ import {
   metRequirementsCollection,
   remsCaseCollection
 } from '../../src/fhir/models';
+import * as etasu from '../../src/lib/etasu';
 import GuidanceResponseModel from '../../src/lib/schemas/resources/GuidanceResponse';
 import { initialize } from '../../src/server';
 import {
@@ -195,7 +197,11 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
     };
   }
 
-  async function signOrder(subject: Patient, selectedPharmacy?: HealthcareService) {
+  async function orderSignCards(
+    subject: Patient,
+    ndc: string,
+    selectedPharmacy?: HealthcareService
+  ) {
     const result = await fetch(new URL('/cds-services/rems-order-sign', base), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -208,7 +214,7 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
           draftOrders: {
             resourceType: 'Bundle',
             type: 'collection',
-            entry: [{ resource: draftOrder(subject, fabhalta.ndcCode) }]
+            entry: [{ resource: draftOrder(subject, ndc) }]
           }
         },
         prefetch: { patient: subject, pharmacy: selectedPharmacy }
@@ -216,6 +222,11 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
     });
     assert.equal(result.status, 200, result.statusText);
     const { cards } = (await result.json()) as { cards: Card[] };
+    return cards;
+  }
+
+  async function signOrder(subject: Patient, selectedPharmacy?: HealthcareService) {
+    const cards = await orderSignCards(subject, fabhalta.ndcCode, selectedPharmacy);
     assert.equal(cards[0]?.summary, 'Pharmacy Certification Status');
     return cards[0];
   }
@@ -720,6 +731,36 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
       }
     );
   }
+
+  it('still returns patient and prescriber cards when pharmacy attachment throws', async () => {
+    const turalio = await medicationCollection.findOne({ name: 'Turalio' }).orFail();
+    const subject = { ...patient, name: [{ given: ['PharmacyError'], family: randomUUID() }] };
+    await createCase(turalio, ['patient', 'prescriber', 'pharmacist'], subject);
+    const sandbox = sinon.createSandbox();
+    try {
+      const enrollment = new metRequirementsCollection({
+        drugName: turalio.name,
+        requirementName: 'Pharmacist Enrollment',
+        stakeholderId: 'HealthcareService/other-reference',
+        pharmacyNpi: npi,
+        completed: true
+      });
+      sandbox.stub(etasu, 'readCompletedPharmacyEnrollments').resolves([enrollment]);
+      const attach = sandbox.stub(etasu, 'attachPharmacyEnrollments').callsFake(async remsCase => {
+        for (const requirement of remsCase.metRequirements) requirement.completed = true;
+        throw new Error('Pharmacy attachment failed');
+      });
+
+      const cards = await orderSignCards(subject, turalio.ndcCode, pharmacy);
+      sinon.assert.calledOnce(attach);
+      assert.equal(cards[0]?.summary, 'Pharmacy Certification Status');
+      assert.equal(cards[0]?.indicator, 'warning');
+      assert.ok(cards.some(card => card.summary === 'Turalio REMS Patient Requirements'));
+      assert.ok(cards.some(card => card.summary === 'Turalio REMS Prescriber Requirements'));
+    } finally {
+      sandbox.restore();
+    }
+  });
 
   it('updates legacy Turalio enrollment by requirement name and authorizes only the completing pharmacy', async () => {
     const turalio = await medicationCollection.findOne({ name: 'Turalio' }).orFail();

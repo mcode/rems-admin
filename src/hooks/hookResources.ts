@@ -688,10 +688,18 @@ export const handleCardOrder = async (
     }
   }
 
-  const pharmacyEnrollments =
-    pharmacy && drug ? await readCompletedPharmacyEnrollments(drug, pharmacy, remsCase) : [];
-  if (orderSign && remsCase && drug && pharmacy) {
-    remsCase = await attachPharmacyEnrollments(remsCase, drug, pharmacy, pharmacyEnrollments);
+  let pharmacyEnrollments: MetRequirements[] = [];
+  if (pharmacy && drug) {
+    try {
+      const enrollments = await readCompletedPharmacyEnrollments(drug, pharmacy, remsCase);
+      if (orderSign && remsCase && enrollments.length) {
+        // The attachment can mutate its case before a write fails.
+        remsCase = await attachPharmacyEnrollments(remsCase.$clone(), drug, pharmacy, enrollments);
+      }
+      pharmacyEnrollments = enrollments;
+    } catch (error) {
+      console.error('Failed to look up or attach pharmacy enrollments:', error);
+    }
   }
 
   const patientId = hook.context.patientId?.replace(/^Patient\//, '');
