@@ -38,6 +38,10 @@ jobs:
       uses: actions/setup-node@v1
       with:
         node-version: ${{ matrix.node-version }}
+
+    - name: Use native MongoDB on Apple Silicon
+      if: runner.os == 'macOS' && runner.arch == 'ARM64'
+      run: echo "MONGOMS_VERSION=8.0.38" >> "$GITHUB_ENV"
         
     - name: Install OpenSSL 1.1 on Ubuntu
       if: matrix.os == 'ubuntu-latest'

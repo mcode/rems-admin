@@ -1,17 +1,22 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import mongoose, { ConnectOptions } from 'mongoose';
+import mongoose from 'mongoose';
 
-let mongo: any;
-before(async () => {
-  console.log('Setting up MONGO');
-  mongo = await MongoMemoryServer.create();
-  const uri = mongo.getUri();
-  const options: ConnectOptions = {};
-  await mongoose.connect(uri, options);
+const mongo = new MongoMemoryServer({
+  instance: { storageEngine: 'wiredTiger', launchTimeout: 30_000 }
 });
+
+before(async function () {
+  this.timeout(60_000);
+  console.log('Setting up MONGO');
+  await mongo.start();
+  await mongoose.connect(mongo.getUri());
+});
+
 after(async () => {
   console.log('Tearing down Mongo');
-  await mongoose.connection.dropDatabase();
-  await mongoose.connection.close();
-  await mongo.stop();
+  try {
+    await mongoose.disconnect();
+  } finally {
+    await mongo.stop();
+  }
 });
