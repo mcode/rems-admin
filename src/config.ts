@@ -38,6 +38,15 @@ export default {
       }
     }
   },
+  dispensingAuthorization: {
+    get validityDays() {
+      return env.get('RDA_VALIDITY_DAYS').required().asIntPositive();
+    },
+    identifierSystem: env
+      .get('RDA_IDENTIFIER_SYSTEM')
+      .default(env.get('RESOURCE_SERVER').required().asUrlString().replace(/\/$/, '') + '/rda')
+      .asString()
+  },
   fhirServerConfig: {
     auth: {
       // This server's URI
@@ -142,6 +151,11 @@ export default {
             method: 'POST',
             reference:
               'https://build.fhir.org/ig/HL7/fhir-medication-rems-ig/OperationDefinition-REMS-ETASU.html'
+          },
+          {
+            name: 'rems-rda',
+            route: '/$rems-rda',
+            method: 'POST'
           }
         ]
       }

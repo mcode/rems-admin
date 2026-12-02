@@ -1,4 +1,4 @@
-import { Questionnaire, QuestionnaireResponse } from 'fhir/r4';
+import { Identifier, Questionnaire, QuestionnaireResponse } from 'fhir/r4';
 import { Schema, model, Document } from 'mongoose';
 
 export interface Requirement {
@@ -40,6 +40,16 @@ export interface PrescriptionEvent {
   caseStatusAtTime: string;
 }
 
+export interface MedicationDispensingAuthorization {
+  rda: string;
+  pharmacyId: string;
+  pharmacyIdentifiers: Identifier[];
+  effectiveDate: string;
+  expirationDate: string;
+  guidanceResponseId: string;
+  issuedAt: Date;
+}
+
 export interface RemsCase extends Document {
   case_number: string;
   remsPatientId?: string;
@@ -55,6 +65,7 @@ export interface RemsCase extends Document {
   currentPharmacyId?: string;
   prescriberHistory: string[];
   pharmacyHistory: string[];
+  dispenseAuthorizations?: MedicationDispensingAuthorization[];
   prescriptionEvents: PrescriptionEvent[];
   medicationRequestReference?: string;
   originatingFhirServer?: string;
@@ -109,6 +120,25 @@ export const metRequirementsCollection = model<MetRequirements>(
   metRequirementsSchema
 );
 
+// Preserve FHIR metadata such as extensions and assigner references as supplied.
+const pharmacyIdentifierSchema = new Schema<Identifier>(
+  { system: String, value: String },
+  { _id: false, strict: false }
+);
+
+const medicationDispensingAuthorizationSchema = new Schema<MedicationDispensingAuthorization>(
+  {
+    rda: { type: String, required: true },
+    pharmacyId: { type: String, required: true },
+    pharmacyIdentifiers: { type: [pharmacyIdentifierSchema], required: true },
+    effectiveDate: { type: String, required: true },
+    expirationDate: { type: String, required: true },
+    guidanceResponseId: { type: String, required: true },
+    issuedAt: { type: Date, required: true }
+  },
+  { _id: false }
+);
+
 const remsCaseCollectionSchema = new Schema<RemsCase>({
   case_number: { type: String },
   remsPatientId: { type: String },
@@ -124,6 +154,11 @@ const remsCaseCollectionSchema = new Schema<RemsCase>({
   currentPharmacyId: { type: String },
   prescriberHistory: [{ type: String }],
   pharmacyHistory: [{ type: String }],
+  dispenseAuthorizations: {
+    type: [medicationDispensingAuthorizationSchema],
+    default: undefined,
+    select: false
+  },
   prescriptionEvents: [
     {
       medicationRequestReference: { type: String },

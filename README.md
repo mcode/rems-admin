@@ -66,7 +66,7 @@ See the section about [running tests](https://create-react-app.dev/docs/running-
 
 ## Usage
 
-The REMS Admin interacts with the [Request Generator](https://github.com/mcode/request-generator), [REMS SMART on FHIR app](https://github.com/mcode/rems-smart-on-fhir), and an [EHR](https://github.com/mcode/test-ehr). These apps are provided as part of the REMS ecosystem, but any individual part may be swapped out for something custom. The REMS Admin responds to CDS Hooks requests as well as FHIR operations for the questionnaire package ($questionnaire-package) and REMS ETASU check ($rems-etasu).
+The REMS Admin interacts with the [Request Generator](https://github.com/mcode/request-generator), [REMS SMART on FHIR app](https://github.com/mcode/rems-smart-on-fhir), and an [EHR](https://github.com/mcode/test-ehr). These apps are provided as part of the REMS ecosystem, but any individual part may be swapped out for something custom. The REMS Admin responds to CDS Hooks requests as well as FHIR operations for the questionnaire package ($questionnaire-package), REMS ETASU check ($rems-etasu), and dispensing authorization ($rems-rda).
 
 Typically, a CDS Hook will be sent from the EHR to the REMS Admin, which will respond with cards that contain information about next steps. These cards may contain a link to a SMART app. Clicking on these links in the Request Generator or REMS SMART on FHIR App acting as the EHR will launch the SMART app automatically. These links will contain information on the requirements that must be met for the REMS program. This includes forms for registration and acknowledgement of the risks involved.
 
@@ -87,6 +87,10 @@ The FHIR server built into the REMS Admin can be queried for the questionnaire p
     - `caseNumber` - String containing the REMS Case Number, may be sent without `patient` or `medication`
   - Returns a GuidanceResponse within a Parameter with the status
     - Contains Nested GuidanceResponse resources for each ETASU requirement with their status
+- `POST /4_0_0/GuidanceResponse/$rems-rda` - Requests a REMS dispensing authorization (RDA). Include the pharmacy and one of the following.
+  - The REMS case number
+  - The medication with an RxNorm code and the patient's first and last name and date of birth
+- `GET /4_0_0/GuidanceResponse` - Looks up an issued RDA. Pass its number as the `identifier` query parameter, optionally qualified as `system|value`.
 - `/4_0_0/Questionnaire/\<form-name\>/$questionnaire-package` - The endpoint for the FHIR Operation used for retrieving the Questionnaire package for a given form
   - Example: /4_0_0/Questionnaire/TIRFRemsPatientEnrollment/$questionnaire-package
   - This includes the Questionnaire and any other necessary FHIR resources needed for loading the questionnaire form with the REMS SMART on FHIR app
@@ -111,6 +115,7 @@ Following are a list of modifiable paths:
 | MONGO_DB_NAME   | `remsadmin`                                | Name of the database table being used. Should be changed if not using the Mongo instructions above.                         |
 | MONGO_URL       | `mongodb://rems-user:pass@127.0.0.1:27017` | URL for the connection to the database, should be changed if not using the Mongo instructions above.                        |
 | PORT            | `8090`                                     | Port that this server should run on, change if there are conflicts with port usage.                                         |
+| RDA_VALIDITY_DAYS | `7`                                      | Validity of a REMS dispensing authorization in UTC calendar days.                                                          |
 | RESOURCE_SERVER | `http://localhost:8090`                    | Base URL of this server, should match with port.                                                                            |
 | SMART_ENDPOINT  | `http://localhost:4040/launch`             | Launch URL of associated SMART app, should be changed if not using the REMS Smart App.                                      |
 | USE_HTTPS       | `false`                                    | Change to true to enable HTTPS. Ensure that HTTPS_CERT_PATH and HTTPS_KEY_PATH are valid.                                   |

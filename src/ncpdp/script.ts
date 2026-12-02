@@ -3,6 +3,7 @@ import { remsCaseCollection, medicationCollection } from '../fhir/models';
 import container from '../lib/winston';
 import { Builder } from 'xml2js';
 import { sendCommunicationToEHR } from '../lib/communication';
+import { getDispensingRequirementStatuses } from '../lib/dispensingRequirements';
 
 const router = Router();
 const logger = container.get('application');
@@ -103,35 +104,30 @@ const handleRemsRequest = async (message: any, res: Response) => {
         .send(buildDeniedResponse(header, remsRequest, 'ER', 'Medication configuration error'));
     }
 
+    const requirementStatuses = getDispensingRequirementStatuses(
+      medication.requirements,
+      remsCase.metRequirements
+    );
     const medInfo = {
       name: medication.name,
       ndcCode: medication.ndcCode,
       totalRequirements: medication.requirements.length,
-      requiredToDispense: medication.requirements.filter((r: any) => r.requiredToDispense).length
+      requiredToDispense: requirementStatuses.length
     };
     logger.info(`Medication found: ${JSON.stringify(medInfo)}`);
 
-    // Check if all requiredToDispense requirements are met
-    const requiredRequirements = medication.requirements.filter(
-      (req: any) => req.requiredToDispense
-    );
-    const outstandingRequirements: any[] = [];
+    const outstandingRequirements = [];
 
     logger.info('Checking requirements...');
 
-    for (const requirement of requiredRequirements) {
-      const matchingMetReq = remsCase.metRequirements?.find(
-        (mr: any) => mr.requirementName === requirement.name
-      );
+    for (const { requirement, completed } of requirementStatuses) {
+      logger.info(`  Requirement: ${requirement.name} - ${completed ? 'COMPLETE' : 'INCOMPLETE'}`);
 
-      const isComplete = matchingMetReq && matchingMetReq.completed;
-      logger.info(`  Requirement: ${requirement.name} - ${isComplete ? 'COMPLETE' : 'INCOMPLETE'}`);
-
-      if (!matchingMetReq || !matchingMetReq.completed) {
+      if (!completed) {
         outstandingRequirements.push({
           name: requirement.name,
           stakeholder: requirement.stakeholderType,
-          requirement: requirement
+          requirement
         });
       }
     }
@@ -246,22 +242,15 @@ const handleRemsInitiation = async (message: any, res: Response) => {
         );
     }
 
-    // Check for outstanding requirements
-    const requiredRequirements = medication.requirements.filter(req => req.requiredToDispense);
-    const outstandingRequirements: any[] = [];
-
-    for (const requirement of requiredRequirements) {
-      const matchingMetReq = remsCase.metRequirements?.find(
-        mr => mr.requirementName === requirement.name
-      );
-
-      if (!matchingMetReq || !matchingMetReq.completed) {
-        outstandingRequirements.push({
-          name: requirement.name,
-          stakeholder: requirement.stakeholderType
-        });
-      }
-    }
+    const outstandingRequirements = getDispensingRequirementStatuses(
+      medication.requirements,
+      remsCase.metRequirements
+    )
+      .filter(({ completed }) => !completed)
+      .map(({ requirement }) => ({
+        name: requirement.name,
+        stakeholder: requirement.stakeholderType
+      }));
 
     if (outstandingRequirements.length > 0) {
       const reasonCode = determineReasonCode(outstandingRequirements);
