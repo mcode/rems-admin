@@ -27,6 +27,7 @@ export interface MetRequirements extends Document {
   requirementDescription: string;
   drugName: string;
   stakeholderId: string;
+  pharmacyNpi?: string;
   case_numbers: string[];
   metRequirementId: any;
 }
@@ -107,6 +108,7 @@ const metRequirementsSchema = new Schema<MetRequirements>({
   requirementDescription: { type: String },
   drugName: { type: String },
   stakeholderId: { type: String },
+  pharmacyNpi: { type: String },
   case_numbers: [{ type: String }]
 });
 
@@ -176,6 +178,7 @@ const remsCaseCollectionSchema = new Schema<RemsCase>({
       metRequirementId: { type: String },
       completed: { type: Boolean },
       stakeholderId: { type: String },
+      pharmacyNpi: { type: String },
       requirementName: { type: String },
       requirementDescription: { type: String }
     }

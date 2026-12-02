@@ -12,12 +12,14 @@ import {
 import { FhirUtilities } from '../fhir/utilities';
 import { GuidanceResponseUtilities } from '../fhir/guidanceResponseUtilities';
 import { remsCaseCollection } from '../fhir/models';
+import { getPatientDrugCaseFilters } from '../lib/etasu';
 import GuidanceResponseModel from '../lib/schemas/resources/GuidanceResponse';
 import {
   createMedicationDispensingAuthorization,
   DispensingCaseLookup,
   evaluateMedicationDispensingAuthorization,
   RemsCaseChangedError,
+  RemsCaseSnapshot,
   saveMedicationDispensingDecision
 } from '../lib/dispensingAuthorization';
 
@@ -45,7 +47,24 @@ module.exports.create = async (args: any, req: any) => {
 module.exports.remsEtasu = async (args: any, context: any, logger: any) => {
   logger.info('Running GuidanceResponse rems-etasu check /$rems-etasu');
 
-  const { caseLookup, patient, ...responseMetadata } = parseEtasuRequest(args?.resource);
+  let parsed: Awaited<ReturnType<typeof parseEtasuRequest>>;
+  try {
+    parsed = await parseEtasuRequest(args?.resource);
+  } catch (error) {
+    if (
+      !(error instanceof ServerError) ||
+      typeof error !== 'object' ||
+      !error ||
+      !('statusCode' in error) ||
+      error.statusCode !== 400
+    ) {
+      throw error;
+    }
+    return GuidanceResponseUtilities.createEtasuGuidanceResponse(null, undefined, undefined, {
+      evaluatedAt: new Date()
+    });
+  }
+  const { caseLookup, patient, ...responseMetadata } = parsed;
   const remsCase = await findMatchingRemsCase(caseLookup);
   const status = GuidanceResponseUtilities.translateStatus(remsCase?.status);
   const decision =
@@ -60,20 +79,21 @@ module.exports.remsEtasu = async (args: any, context: any, logger: any) => {
 
 module.exports.remsRda = async ({ resource }: { resource?: Parameters }): Promise<Parameters> => {
   const { caseLookup, pharmacyIdentifiers, ...responseFields } =
-    parseMedicationDispensingRequest(resource);
+    await parseMedicationDispensingRequest(resource);
 
   for (let attempt = 0; attempt < MAX_RDA_ATTEMPTS; attempt++) {
-    const remsCase = await findMatchingRemsCase(caseLookup);
-    const decision = await evaluateMedicationDispensingAuthorization(caseLookup, remsCase);
+    const remsCase = await findMatchingRemsCase(caseLookup, true);
+    const pharmacy = { pharmacyId: responseFields.pharmacyReference, pharmacyIdentifiers };
+    const decision = await evaluateMedicationDispensingAuthorization(
+      caseLookup,
+      remsCase,
+      pharmacy
+    );
     const evaluatedAt = new Date();
     const responseId = randomUUID();
     const authorization =
       decision.status === 'success'
-        ? createMedicationDispensingAuthorization(
-            { pharmacyId: responseFields.pharmacyReference, pharmacyIdentifiers },
-            responseId,
-            evaluatedAt
-          )
+        ? createMedicationDispensingAuthorization(pharmacy, responseId, evaluatedAt)
         : undefined;
     const guidanceResponse = GuidanceResponseUtilities.createDispensingGuidanceResponse({
       ...responseFields,
@@ -141,17 +161,29 @@ module.exports.search = async (
   };
 };
 
-async function findMatchingRemsCase(caseLookup: DispensingCaseLookup) {
+async function findMatchingRemsCase(
+  caseLookup: DispensingCaseLookup,
+  rejectDuplicates = false
+): Promise<RemsCaseSnapshot | null> {
   if ('case_number' in caseLookup) {
-    return remsCaseCollection.findOne(caseLookup).lean().exec();
+    return remsCaseCollection.findOne(caseLookup).lean<RemsCaseSnapshot | null>().exec();
   }
-  const [remsCase, secondMatch] = await remsCaseCollection.find(caseLookup).limit(2).lean().exec();
-  requireValidInput(
-    !secondMatch,
-    "Multiple REMS cases match the patient and medication. Provide 'caseNumber'.",
-    'invalid'
-  );
-  return remsCase ?? null;
+  if (!caseLookup.medication) return null;
+
+  for (const filter of getPatientDrugCaseFilters(caseLookup.patient, caseLookup.medication)) {
+    const [remsCase, secondMatch] = await remsCaseCollection
+      .find(filter)
+      .limit(rejectDuplicates ? 2 : 1)
+      .lean<RemsCaseSnapshot[]>()
+      .exec();
+    requireValidInput(
+      !secondMatch,
+      "Multiple REMS cases match the patient and medication. Provide 'caseNumber'.",
+      'invalid'
+    );
+    if (remsCase) return remsCase;
+  }
+  return null;
 }
 
 function readRdaSearchCriteria(identifier: string | undefined, req: Request) {

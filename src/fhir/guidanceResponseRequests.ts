@@ -5,16 +5,25 @@ import {
   Identifier,
   Medication,
   MedicationRequest,
+  Organization,
   Parameters,
   ParametersParameter,
   Patient
 } from 'fhir/r4';
+import {
+  getDrugCodeFromMedicationRequest,
+  medicationQueryForCoding,
+  selectMedicationCoding
+} from '../hooks/hookResources';
+import { normalizePharmacyReference } from '../lib/etasu';
+import type { DispensingMedication } from '../lib/dispensingAuthorization';
+import { medicationCollection } from './models';
 
 type RemsOperation = '$rems-rda' | '$rems-etasu';
 const FHIR_LOGICAL_ID_PATTERN = /^[A-Za-z0-9.-]{1,64}$/;
 const RXNORM_SYSTEM = 'http://www.nlm.nih.gov/research/umls/rxnorm';
 
-export function parseMedicationDispensingRequest(resource?: Parameters) {
+export async function parseMedicationDispensingRequest(resource?: Parameters) {
   const operation = '$rems-rda';
   const parameters = readRequestParameters(resource, operation);
   const findUniqueParameter = (name: string) => {
@@ -24,10 +33,10 @@ export function parseMedicationDispensingRequest(resource?: Parameters) {
   };
   const pharmacy = findUniqueParameter('pharmacy')?.resource;
   requireValidInput(
-    isHealthcareServiceWithId(pharmacy),
-    "$rems-rda requires a 'pharmacy' parameter (HealthcareService with id)"
+    isPharmacyWithId(pharmacy),
+    "$rems-rda requires a 'pharmacy' parameter (HealthcareService or Organization with id)"
   );
-  const pharmacyReference = `HealthcareService/${pharmacy.id}`;
+  const pharmacyReference = normalizePharmacyReference(`${pharmacy.resourceType}/${pharmacy.id}`);
   const pharmacyIdentifiers = readPharmacyIdentifiers(pharmacy.identifier);
 
   const patientResource = findUniqueParameter('patient')?.resource;
@@ -56,15 +65,12 @@ export function parseMedicationDispensingRequest(resource?: Parameters) {
     `${operation} requires 'caseNumber' or both 'patient' and 'medication'`
   );
   return {
-    caseLookup: {
-      ...readPatientDemographics(patient, operation),
-      drugCode: readRequiredRxNormCode(medication, operation)
-    },
+    caseLookup: await resolvePatientMedication(patient, medication, operation),
     ...requestFields
   };
 }
 
-export function parseEtasuRequest(resource?: Parameters) {
+export async function parseEtasuRequest(resource?: Parameters) {
   const operation = '$rems-etasu';
   const parameters = readRequestParameters(resource, operation);
   let patient: Patient | undefined;
@@ -84,8 +90,8 @@ export function parseEtasuRequest(resource?: Parameters) {
       medication = resource;
     } else if (parameter?.name === 'caseNumber') {
       caseNumberParameter = parameter;
-    } else if (parameter?.name === 'pharmacy' && isHealthcareServiceWithId(resource)) {
-      pharmacyReference = `HealthcareService/${resource.id}`;
+    } else if (parameter?.name === 'pharmacy' && isPharmacyWithId(resource)) {
+      pharmacyReference = normalizePharmacyReference(`${resource.resourceType}/${resource.id}`);
     } else if (parameter?.name === 'requestIdentifier') {
       const identifier = parameter.valueIdentifier;
       if (!invalidRequestIdentifierField(identifier)) requestIdentifier = identifier;
@@ -101,10 +107,7 @@ export function parseEtasuRequest(resource?: Parameters) {
     `${operation} requires 'caseNumber' or both 'patient' and 'medication'`
   );
   return {
-    caseLookup: {
-      ...readPatientDemographics(patient, operation),
-      drugCode: readRequiredRxNormCode(medication, operation)
-    },
+    caseLookup: await resolvePatientMedication(patient, medication, operation),
     ...requestFields
   };
 }
@@ -143,44 +146,29 @@ function readPatientDemographics(patient: Patient, operation: RemsOperation) {
       patientDOB.trim(),
     `${operation} requires 'patient' given name, family name and birthDate`
   );
-
-  return { patientFirstName, patientLastName, patientDOB };
 }
 
-function readRequiredRxNormCode(
+async function resolvePatientMedication(
+  patient: Patient,
   medication: Medication | MedicationRequest,
   operation: RemsOperation
-): string {
-  const codings = readMedicationCodings(medication);
-  const rxNormCodes = new Set<string>();
-  for (const coding of Array.isArray(codings) ? codings : []) {
-    if (coding?.system === RXNORM_SYSTEM && typeof coding.code === 'string' && coding.code.trim()) {
-      rxNormCodes.add(coding.code);
-    }
-  }
+) {
+  readPatientDemographics(patient, operation);
+  const coding =
+    medication.resourceType === 'Medication'
+      ? await selectMedicationCoding(medication.code?.coding)
+      : await getDrugCodeFromMedicationRequest(medication);
   requireValidInput(
-    rxNormCodes.size <= 1,
-    `${operation} requires a single distinct RxNorm code in 'medication'`,
-    'invalid'
+    coding?.code &&
+      (coding.system === RXNORM_SYSTEM || coding.system?.toLowerCase().endsWith('/ndc')),
+    `${operation} requires an RxNorm or NDC coding in 'medication'`
   );
-  const [drugCode] = rxNormCodes;
-  requireValidInput(drugCode, `${operation} requires an RxNorm code in 'medication'`);
-  return drugCode;
-}
 
-function readMedicationCodings(medication: Medication | MedicationRequest) {
-  if (medication.resourceType === 'Medication') return medication.code?.coding;
-  if (medication.medicationCodeableConcept) return medication.medicationCodeableConcept.coding;
-
-  const reference = medication.medicationReference?.reference;
-  const { contained } = medication;
-  if (typeof reference !== 'string' || !reference.startsWith('#') || !Array.isArray(contained)) {
-    return;
-  }
-
-  const id = reference.slice(1);
-  const resource = contained.find(resource => resource?.id === id);
-  return resource?.resourceType === 'Medication' ? resource.code?.coding : undefined;
+  const configuredMedication = await medicationCollection
+    .findOne(medicationQueryForCoding(coding))
+    .lean<DispensingMedication | null>()
+    .exec();
+  return { patient, medication: configuredMedication };
 }
 
 function readPharmacyIdentifiers(identifiers: unknown = []): Identifier[] {
@@ -204,11 +192,11 @@ function readPharmacyIdentifiers(identifiers: unknown = []): Identifier[] {
   return identifiers;
 }
 
-function isHealthcareServiceWithId(
+function isPharmacyWithId(
   resource?: FhirResource
-): resource is HealthcareService & { id: string } {
+): resource is (HealthcareService | Organization) & { id: string } {
   return (
-    resource?.resourceType === 'HealthcareService' &&
+    (resource?.resourceType === 'HealthcareService' || resource?.resourceType === 'Organization') &&
     typeof resource.id === 'string' &&
     FHIR_LOGICAL_ID_PATTERN.test(resource.id)
   );

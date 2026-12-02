@@ -72,6 +72,27 @@ Typically, a CDS Hook will be sent from the EHR to the REMS Admin, which will re
 
 The FHIR server built into the REMS Admin can be queried for the questionnaire package at the Questionnaire/$questionnaire-package endpoint. This will return a FHIR Bundle with the FHIR Questionnaire and all other FHIR Resources including CQL Libraries embedded within FHIR Libraries. The FHIR Server also contains a REMS ETASU check at the GuidanceResponse/$rems-etasu endpoint. This will return a FHIR Parameter containing a GuidanceResponse with the status of the ETASU and nested GuidanceResponse for each requirement.
 
+### REMS dispensing authorization
+
+POST a FHIR Parameters resource to `/4_0_0/GuidanceResponse/$rems-rda` with a case number and the requesting pharmacy.
+
+```bash
+curl -fsS 'http://localhost:8090/4_0_0/GuidanceResponse/$rems-rda' \
+  -H 'Content-Type: application/fhir+json' \
+  --data '{
+    "resourceType": "Parameters",
+    "parameter": [
+      {"name": "caseNumber", "valueString": "<case number>"},
+      {"name": "pharmacy", "resource": {"resourceType": "HealthcareService", "id": "pharm0111"}}
+    ]
+  }'
+```
+
+Alternatively send a Patient and a Medication or MedicationRequest. The medication can carry RxNorm or NDC codings. The operation uses the configured product and prefers a recognized NDC when both are present. A pharmacy can be a HealthcareService or Organization. When using a different pharmacy reference than the one recorded at enrollment, include the enrolled NPI in a pharmacy identifier with system `http://hl7.org/fhir/sid/us-npi`.
+
+If approved, the response contains a GuidanceResponse with an `rda` identifier and an `authorizationPeriod` output parameter. Search by issuing system and value using `GET /4_0_0/GuidanceResponse?identifier={system}|{value}`. The default authorization period is seven UTC calendar days.
+
+
 ## Routes
 
 - `/cds-services` - The base CDS Hooks Discovery endpoint that serves a list of supported hooks/services in JSON.
@@ -116,6 +137,7 @@ Following are a list of modifiable paths:
 | MONGO_URL       | `mongodb://rems-user:pass@127.0.0.1:27017` | URL for the connection to the database, should be changed if not using the Mongo instructions above.                        |
 | PORT            | `8090`                                     | Port that this server should run on, change if there are conflicts with port usage.                                         |
 | RDA_VALIDITY_DAYS | `7`                                      | Validity of a REMS dispensing authorization in UTC calendar days.                                                          |
+| RDA_IDENTIFIER_SYSTEM | `{RESOURCE_SERVER}/rda` | Identifier system for issued REMS dispensing authorizations. |
 | RESOURCE_SERVER | `http://localhost:8090`                    | Base URL of this server, should match with port.                                                                            |
 | SMART_ENDPOINT  | `http://localhost:4040/launch`             | Launch URL of associated SMART app, should be changed if not using the REMS Smart App.                                      |
 | USE_HTTPS       | `false`                                    | Change to true to enable HTTPS. Ensure that HTTPS_CERT_PATH and HTTPS_KEY_PATH are valid.                                   |

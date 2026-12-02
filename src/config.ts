@@ -40,7 +40,7 @@ export default {
   },
   dispensingAuthorization: {
     get validityDays() {
-      return env.get('RDA_VALIDITY_DAYS').required().asIntPositive();
+      return env.get('RDA_VALIDITY_DAYS').default('7').asIntPositive();
     },
     identifierSystem: env
       .get('RDA_IDENTIFIER_SYSTEM')
@@ -115,15 +115,13 @@ export default {
       questionnaire: {
         service: './src/services/questionnaire.service.ts',
         versions: [fhirConstants.VERSIONS['4_0_0']],
-        operation: [
-          {
-            name: 'questionnaire-package',
-            route: '/:id/$questionnaire-package',
-            method: 'POST',
-            reference:
-              'https://build.fhir.org/ig/HL7/davinci-dtr/OperationDefinition-Questionnaire-for-Order.html'
-          }
-        ]
+        operation: ['GET', 'POST'].map(method => ({
+          name: 'questionnaire-package',
+          route: '/:id/$questionnaire-package',
+          method,
+          reference:
+            'https://build.fhir.org/ig/HL7/davinci-dtr/OperationDefinition-Questionnaire-for-Order.html'
+        }))
       },
       questionnaireresponse: {
         service: './src/services/questionnaireresponse.service.ts',

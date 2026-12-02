@@ -1,12 +1,25 @@
 import { Router, Request, Response } from 'express';
-import { remsCaseCollection, medicationCollection } from '../fhir/models';
+import { remsCaseCollection, medicationCollection, RemsCase } from '../fhir/models';
 import container from '../lib/winston';
 import { Builder } from 'xml2js';
 import { sendCommunicationToEHR } from '../lib/communication';
+import { findPatientDrugCase } from '../lib/etasu';
 import { getDispensingRequirementStatuses } from '../lib/dispensingRequirements';
 
 const router = Router();
 const logger = container.get('application');
+
+const getMedicationNdcCode = (medication: any): string | undefined => {
+  const drugCoded =
+    medication?.product?.drugcoded ||
+    medication?.drugcoded ||
+    medication?.Product?.DrugCoded ||
+    medication?.DrugCoded;
+
+  return (
+    drugCoded?.ndc || drugCoded?.NDC || drugCoded?.productcode?.code || drugCoded?.ProductCode?.Code
+  );
+};
 
 router.post('/', async (req: Request, res: Response) => {
   try {
@@ -46,6 +59,17 @@ router.post('/', async (req: Request, res: Response) => {
     res.status(500).send(buildErrorResponse('Internal server error'));
   }
 });
+
+const findMedication = async (ndcCode?: string, rxNormCode?: string) =>
+  (ndcCode ? await medicationCollection.findOne({ ndcCode }) : null) ??
+  (rxNormCode ? await medicationCollection.findOne({ code: rxNormCode }) : null);
+
+const fillCaseNdc = async (remsCase: RemsCase, ndcCode: string) => {
+  if (!remsCase.drugNdcCode && ndcCode) {
+    remsCase.drugNdcCode = ndcCode;
+    await remsCase.save();
+  }
+};
 
 const handleRemsRequest = async (message: any, res: Response) => {
   try {
@@ -92,9 +116,7 @@ const handleRemsRequest = async (message: any, res: Response) => {
     };
     logger.info(`Case found: ${JSON.stringify(caseInfo)}`);
 
-    const medication = await medicationCollection.findOne({
-      ndcCode: remsCase.drugNdcCode
-    });
+    const medication = await findMedication(remsCase.drugNdcCode, remsCase.drugCode);
 
     if (!medication) {
       logger.error(`Medication configuration not found for NDC: ${remsCase.drugNdcCode}`);
@@ -103,6 +125,8 @@ const handleRemsRequest = async (message: any, res: Response) => {
         .status(200)
         .send(buildDeniedResponse(header, remsRequest, 'ER', 'Medication configuration error'));
     }
+
+    await fillCaseNdc(remsCase, medication.ndcCode);
 
     const requirementStatuses = getDispensingRequirementStatuses(
       medication.requirements,
@@ -200,37 +224,59 @@ const handleRemsInitiation = async (message: any, res: Response) => {
     const header = message.header;
     const initRequest = message.body.remsinitiationrequest;
     const patient = initRequest.patient?.humanpatient;
-    //const prescriber = initRequest.prescriber?.nonveterinarian;
-    //const pharmacy = initRequest.pharmacy;
-    const drugNdcCode = initRequest.medicationprescribed?.product?.drugcoded?.ndc;
-
-    const requestInfo = {
-      patientName: `${patient?.names?.name?.firstname} ${patient?.names?.name?.lastname}`,
-      drugNdcCode: drugNdcCode
-    };
-    logger.info(`REMS Initiation request: ${JSON.stringify(requestInfo)}`);
-
-    const remsCase = await remsCaseCollection.findOne({
+    const medicationPrescribed = initRequest.medicationprescribed;
+    const drugCoded = medicationPrescribed?.product?.drugcoded ?? medicationPrescribed?.drugcoded;
+    const drugNdcCode = getMedicationNdcCode(medicationPrescribed);
+    const rxNormCode = drugCoded?.drugdbcode?.code;
+    const patientKey = {
       patientFirstName: patient?.names?.name?.firstname,
       patientLastName: patient?.names?.name?.lastname,
-      patientDOB: patient?.dateofbirth?.date,
-      drugNdcCode: drugNdcCode
-    });
+      patientDOB: patient?.dateofbirth?.date
+    };
+    logger.info(`REMS Initiation request for NDC ${drugNdcCode}, RxNorm ${rxNormCode}`);
+
+    let remsCase = drugNdcCode
+      ? await remsCaseCollection.findOne({ ...patientKey, drugNdcCode })
+      : null;
+    const medication = await findMedication(drugNdcCode, remsCase?.drugCode ?? rxNormCode);
+    if (!remsCase && medication) {
+      remsCase = await findPatientDrugCase(
+        {
+          resourceType: 'Patient',
+          name: [
+            { given: [patientKey.patientFirstName ?? ''], family: patientKey.patientLastName }
+          ],
+          birthDate: patientKey.patientDOB
+        },
+        medication
+      );
+    }
 
     if (!remsCase) {
-      logger.info('No case exists - patient must enroll');
+      const patientEnrollmentRequired =
+        !medication ||
+        medication.requirements.some(
+          requirement => requirement.requiredToDispense && requirement.stakeholderType === 'patient'
+        );
+      if (patientEnrollmentRequired) {
+        logger.info('No case exists - patient must enroll');
+      } else {
+        logger.warn('No REMS case exists; check that the prescriber signed the order.');
+      }
       res.type('application/xml');
       return res
         .status(200)
         .send(
-          buildInitiationClosedResponse(header, initRequest, 'EM', 'Patient must enroll/certify')
+          buildInitiationClosedResponse(
+            header,
+            initRequest,
+            patientEnrollmentRequired ? 'EM' : 'EC',
+            patientEnrollmentRequired
+              ? 'Patient must enroll/certify'
+              : 'No REMS case found for this patient and medication'
+          )
         );
     }
-
-    // Case exists - check requirements
-    const medication = await medicationCollection.findOne({
-      ndcCode: drugNdcCode
-    });
 
     if (!medication) {
       logger.error(`Medication not found for NDC: ${drugNdcCode}`);
@@ -241,6 +287,8 @@ const handleRemsInitiation = async (message: any, res: Response) => {
           buildInitiationClosedResponse(header, initRequest, 'ER', 'Medication configuration error')
         );
     }
+
+    await fillCaseNdc(remsCase, medication.ndcCode);
 
     const outstandingRequirements = getDispensingRequirementStatuses(
       medication.requirements,
@@ -288,7 +336,7 @@ const handleRxFill = async (message: any, res: Response) => {
       logger.error(`Available RxFill fields: ${JSON.stringify(Object.keys(rxFill))}`);
     }
 
-    const drugNdcCode = medicationDispensed?.drugcoded?.productcode?.code;
+    const drugNdcCode = getMedicationNdcCode(medicationDispensed);
 
     const patientInfo = {
       firstName: patient?.name?.firstname || patient?.names?.name?.firstname,
@@ -590,7 +638,7 @@ const buildInitiationSuccessResponse = (header: any, request: any, remsCase: any
   return builder.buildObject(response);
 };
 
-const buildRxFillResponse = (header: any, rxFill: any): string => {
+const buildRxFillResponse = (header: any, _rxFill: any): string => {
   const builder = new Builder({ headless: false });
 
   const response = {
