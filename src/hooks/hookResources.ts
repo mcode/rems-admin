@@ -538,24 +538,32 @@ export const handleCardOrder = async (
     patient && code ? await remsCaseCollection.findOne(getPatientDrugCaseKey(patient, code)) : null;
 
   if (remsCase && drug && (orderSignCreatesCase ? orderSign : fhirServer)) {
-    remsCase = await handleStakeholderChangesAndRecordEvent(
-      remsCase,
-      drug,
-      practitionerReference,
-      orderSignCreatesCase ? pharmacyReference : prefetchedPharmacyReference,
-      medicationRequestReference,
-      fhirServer
-    );
+    try {
+      remsCase = await handleStakeholderChangesAndRecordEvent(
+        remsCase,
+        drug,
+        practitionerReference,
+        orderSignCreatesCase ? pharmacyReference : prefetchedPharmacyReference,
+        medicationRequestReference,
+        fhirServer
+      );
+    } catch (error) {
+      console.error('Failed to handle stakeholder changes:', error);
+    }
   } else if (!remsCase && orderSign && orderSignCreatesCase && drug && patient) {
-    remsCase = await createNewOrderSignRemsCase(
-      patient,
-      drug,
-      practitionerReference,
-      pharmacyReference,
-      hook.context.patientId,
-      medicationRequestReference,
-      fhirServer
-    );
+    try {
+      remsCase = await createNewOrderSignRemsCase(
+        patient,
+        drug,
+        practitionerReference,
+        pharmacyReference,
+        hook.context.patientId,
+        medicationRequestReference,
+        fhirServer
+      );
+    } catch (error) {
+      console.error('Failed to create REMS case from CDS Hook:', error);
+    }
   } else if (
     !remsCase &&
     !orderSignCreatesCase &&
