@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { Router, Response, Request } from 'express';
 import { FhirUtilities } from '../fhir/utilities';
 import {
@@ -13,14 +14,13 @@ import { getDrugCodeFromMedicationRequest } from '../hooks/hookResources';
 import { uid } from 'uid';
 import {
   Bundle,
-  Coding,
   MedicationRequest,
   MessageHeader,
   Parameters,
   Patient,
   QuestionnaireResponse
 } from 'fhir/r4';
-import { FilterQuery } from 'mongoose';
+import { FilterQuery, Types } from 'mongoose';
 const router = Router();
 
 // etasu endpoints
@@ -183,6 +183,72 @@ const pushMetRequirements = (
   });
 };
 
+export const getPatientDrugCaseKey = (patient: Patient, drugCode: string) => ({
+  patientFirstName: patient.name?.[0]?.given?.[0] ?? '',
+  patientLastName: patient.name?.[0]?.family ?? '',
+  patientDOB: patient.birthDate ?? '',
+  drugCode
+});
+
+export const createsCaseAtOrderSign = (drug: Medication) =>
+  drug.requirements.length > 0 && !drug.requirements.some(requirement => requirement.createNewCase);
+
+export function normalizePharmacyReference(reference = '') {
+  const pharmacy = reference.match(
+    /(?:^|\/)(HealthcareService|Organization)\/([A-Za-z0-9.-]+)(?:\/_history\/[A-Za-z0-9.-]+)?$/
+  );
+  return pharmacy ? `${pharmacy[1]}/${pharmacy[2]}` : reference;
+}
+
+export function normalizePractitionerReference(reference = '') {
+  const practitioner = reference.match(
+    /^(?:[A-Za-z][A-Za-z0-9+.-]*:\/\/[^/?#]+\/(?:[^?#]*\/)?)?Practitioner\/([A-Za-z0-9.-]+)(?:\/_history\/[A-Za-z0-9.-]+)?$/
+  );
+  return practitioner ? `Practitioner/${practitioner[1]}` : reference;
+}
+
+function stakeholderRequirementKey(
+  drug: Medication,
+  requirement: Requirement,
+  stakeholderId: string
+) {
+  return { drugName: drug.name, requirementName: requirement.name, stakeholderId };
+}
+
+async function registerCaseOnRequirements(remsCase: RemsCase) {
+  for (const requirement of remsCase.metRequirements) {
+    if (!requirement.metRequirementId) continue;
+
+    const metRequirement = await metRequirementsCollection.findByIdAndUpdate(
+      requirement.metRequirementId,
+      { $addToSet: { case_numbers: remsCase.case_number } },
+      { new: true }
+    );
+    if (metRequirement?.completed && !requirement.completed) {
+      await remsCaseCollection.updateOne(
+        { _id: remsCase._id, 'metRequirements.metRequirementId': metRequirement.id },
+        { $set: { 'metRequirements.$.completed': true } }
+      );
+    }
+  }
+}
+
+async function approveCaseIfComplete(caseNumber: string, drug: Medication) {
+  const required = drug.requirements.filter(requirement => requirement.requiredToDispense);
+  await remsCaseCollection.updateOne(
+    {
+      case_number: caseNumber,
+      status: 'Pending',
+      ...(required.length && {
+        $and: required.map(requirement => ({
+          metRequirements: { $elemMatch: { requirementName: requirement.name, completed: true } }
+        }))
+      })
+    },
+    { $set: { status: 'Approved' } }
+  );
+}
+
 export const createNewRemsCaseFromCDSHook = async (
   patient: Patient,
   drug: Medication,
@@ -333,6 +399,118 @@ export const createNewRemsCaseFromCDSHook = async (
   return newCase;
 };
 
+export const createNewOrderSignRemsCase = async (
+  patient: Patient,
+  drug: Medication,
+  practitionerReference: string,
+  pharmacistReference: string,
+  patientReference: string,
+  medicationRequestReference: string,
+  originatingFhirServer?: string
+) => {
+  const caseKey = getPatientDrugCaseKey(patient, drug.code);
+  const existingCase = await remsCaseCollection.findOne(caseKey);
+  if (existingCase) {
+    return existingCase;
+  }
+
+  const snapshot: Pick<RemsCase, 'metRequirements'> = { metRequirements: [] };
+  for (const requirement of drug.requirements) {
+    if (requirement.stakeholderType === 'pharmacist' && !pharmacistReference) {
+      snapshot.metRequirements.push({
+        stakeholderId: '',
+        completed: false,
+        requirementName: requirement.name,
+        requirementDescription: requirement.description
+      });
+      continue;
+    }
+
+    const stakeholderId =
+      requirement.stakeholderType === 'prescriber'
+        ? practitionerReference
+        : requirement.stakeholderType === 'pharmacist'
+        ? pharmacistReference
+        : `Patient/${patientReference.replace(/^Patient\//, '')}`;
+    const metRequirement = await metRequirementsCollection.findOneAndUpdate(
+      stakeholderRequirementKey(drug, requirement, stakeholderId),
+      {
+        $setOnInsert: {
+          completed: false,
+          requirementDescription: requirement.description
+        }
+      },
+      { upsert: true, new: true }
+    );
+    pushMetRequirements(metRequirement, snapshot);
+  }
+
+  const status = drug.requirements.every(
+    (requirement, index) =>
+      !requirement.requiredToDispense || snapshot.metRequirements[index].completed
+  )
+    ? 'Approved'
+    : 'Pending';
+  // Use the unique MongoDB _id to make concurrent first order-signs share one case.
+  // Older cases keep their original ids and are found by the demographics lookup above.
+  const id = new Types.ObjectId(
+    createHash('sha256').update(JSON.stringify(caseKey)).digest('hex').slice(0, 24)
+  );
+  const { value: remsCase, lastErrorObject } = await remsCaseCollection.findOneAndUpdate(
+    { _id: id },
+    {
+      $setOnInsert: {
+        ...caseKey,
+        ...snapshot,
+        case_number: uid(),
+        remsPatientId: patientReference.replace(/^Patient\//, ''),
+        status,
+        dispenseStatus: 'Pending',
+        drugName: drug.name,
+        drugNdcCode: drug.ndcCode,
+        medicationRequestReference,
+        currentPrescriberId: practitionerReference,
+        currentPharmacyId: pharmacistReference,
+        prescriberHistory: [practitionerReference],
+        pharmacyHistory: pharmacistReference ? [pharmacistReference] : [],
+        prescriptionEvents: [
+          {
+            medicationRequestReference,
+            prescriberId: practitionerReference,
+            pharmacyId: pharmacistReference,
+            timestamp: new Date(),
+            originatingFhirServer,
+            caseStatusAtTime: status
+          }
+        ],
+        originatingFhirServer
+      }
+    },
+    { upsert: true, new: true, includeResultMetadata: true }
+  );
+  if (!remsCase) {
+    throw new Error('Could not create the REMS case');
+  }
+
+  if (!lastErrorObject?.updatedExisting && !pharmacistReference) {
+    console.warn(`Created REMS case ${remsCase.case_number} without a pharmacy reference`);
+  }
+  if (lastErrorObject?.updatedExisting) {
+    return handleStakeholderChangesAndRecordEvent(
+      remsCase,
+      drug,
+      practitionerReference,
+      pharmacistReference,
+      medicationRequestReference,
+      originatingFhirServer
+    );
+  }
+
+  await registerCaseOnRequirements(remsCase);
+  await approveCaseIfComplete(remsCase.case_number, drug);
+  return remsCaseCollection.findById(remsCase._id);
+};
+
 export const handleStakeholderChangesAndRecordEvent = async (
   remsCase: RemsCase,
   drug: Medication,
@@ -468,12 +646,25 @@ export const handleStakeholderChangesAndRecordEvent = async (
     }
   }
 
-  // Recalculate status if stakeholders changed
   if (stakeholdersChanged) {
-    remsCase.status = remsCase.metRequirements.every(req => req.completed) ? 'Approved' : 'Pending';
+    const complete = createsCaseAtOrderSign(drug)
+      ? drug.requirements.every(
+          requirement =>
+            !requirement.requiredToDispense ||
+            remsCase.metRequirements.some(
+              entry => entry.requirementName === requirement.name && entry.completed
+            )
+        )
+      : remsCase.metRequirements.every(entry => entry.completed);
+    remsCase.status = complete ? 'Approved' : 'Pending';
   }
 
   await remsCase.save();
+  if (createsCaseAtOrderSign(drug)) {
+    await registerCaseOnRequirements(remsCase);
+    await approveCaseIfComplete(remsCase.case_number, drug);
+    return remsCaseCollection.findById(remsCase._id);
+  }
   return remsCase;
 };
 
@@ -733,12 +924,97 @@ const createMetRequirementAndNewCase = async (
   };
 };
 
+async function completeOrderSignCaseRequirement(
+  drug: Medication,
+  requirement: Requirement,
+  response: QuestionnaireResponse,
+  stakeholderId: string,
+  patient: Patient | null
+) {
+  if (!stakeholderId) {
+    throw new Error(`Missing stakeholder reference for ${requirement.name}`);
+  }
+
+  const key = stakeholderRequirementKey(drug, requirement, stakeholderId);
+  const metRequirement = await metRequirementsCollection.findOneAndUpdate(
+    key,
+    {
+      $setOnInsert: { requirementDescription: requirement.description }
+    },
+    { upsert: true, new: true }
+  );
+  const completed = await metRequirementsCollection.findOneAndUpdate(
+    { ...key, completed: { $ne: true } },
+    { $set: { completed: true, completedQuestionnaire: response } },
+    { new: true }
+  );
+
+  const caseNumbers = completed?.case_numbers ?? metRequirement.case_numbers;
+  const entry = { requirementName: requirement.name, stakeholderId };
+  if (caseNumbers.length) {
+    await remsCaseCollection.updateMany(
+      { case_number: { $in: caseNumbers }, metRequirements: { $elemMatch: entry } },
+      { $set: { 'metRequirements.$.completed': true } }
+    );
+  }
+
+  // The submitting patient's case may have a placeholder without a pharmacy reference.
+  // Attach the enrollment to that case even if it wasn't already linked to this stakeholder.
+  if (requirement.stakeholderType === 'pharmacist' && patient) {
+    const previousCase = await remsCaseCollection.findOneAndUpdate(
+      {
+        ...getPatientDrugCaseKey(patient, drug.code),
+        'metRequirements.requirementName': requirement.name
+      },
+      {
+        $set: {
+          currentPharmacyId: stakeholderId,
+          'metRequirements.$.stakeholderId': stakeholderId,
+          'metRequirements.$.metRequirementId': metRequirement.id,
+          'metRequirements.$.completed': true
+        },
+        $addToSet: { pharmacyHistory: stakeholderId }
+      }
+    );
+    if (previousCase) {
+      const caseNumber = previousCase.case_number;
+      await metRequirementsCollection.updateOne(
+        { _id: metRequirement._id },
+        { $addToSet: { case_numbers: caseNumber } }
+      );
+      const previousId = previousCase.metRequirements.find(
+        entry => entry.requirementName === requirement.name
+      )?.metRequirementId;
+      if (previousId && previousId !== metRequirement.id) {
+        await metRequirementsCollection.updateOne(
+          { _id: previousId },
+          { $pull: { case_numbers: caseNumber } }
+        );
+      }
+      await approveCaseIfComplete(caseNumber, drug);
+    }
+  }
+
+  await Promise.all(caseNumbers.map(caseNumber => approveCaseIfComplete(caseNumber, drug)));
+  return { returnedMetReqDoc: await metRequirementsCollection.findById(metRequirement._id) };
+}
+
 const createMetRequirementAndUpdateCase = async (
   drug: Medication,
   requirement: Requirement,
   questionnaireResponse: QuestionnaireResponse,
-  reqStakeholderReference: string
+  reqStakeholderReference: string,
+  patient: Patient | null
 ) => {
+  if (createsCaseAtOrderSign(drug)) {
+    return completeOrderSignCaseRequirement(
+      drug,
+      requirement,
+      questionnaireResponse,
+      reqStakeholderReference,
+      patient
+    );
+  }
   let returnedMetReqDoc;
 
   const matchedMetReq = await metRequirementsCollection
@@ -953,7 +1229,7 @@ export const processQuestionnaireResponseSubmission = async (requestBody: Bundle
 
   // obtain drug information from database
   const prescription = getResource(requestBody, prescriptionReference) as MedicationRequest;
-  const medicationCode = getDrugCodeFromMedicationRequest(prescription) as Coding;
+  const medicationCode = getDrugCodeFromMedicationRequest(prescription, requestBody.entry);
   const prescriptionSystem = medicationCode?.system;
   const prescriptionCode = medicationCode?.code;
   const patient = getResource(requestBody, patientReference) as Patient;
@@ -967,14 +1243,17 @@ export const processQuestionnaireResponseSubmission = async (requestBody: Bundle
 
   // iterate through each requirement of the drug
   if (drug) {
+    const orderSignCreatesCase = createsCaseAtOrderSign(drug);
     for (const requirement of drug.requirements) {
       // figure out which stakeholder the req corresponds to
       const stakeholder = requirement.stakeholderType;
       const stakeholderReference =
         stakeholder === 'prescriber'
-          ? practitionerReference
+          ? orderSignCreatesCase
+            ? normalizePractitionerReference(practitionerReference)
+            : practitionerReference
           : stakeholder === 'pharmacist'
-          ? pharmacistReference
+          ? normalizePharmacyReference(pharmacistReference)
           : patientReference;
 
       // if the requirement is the one submitted continue
@@ -999,7 +1278,8 @@ export const processQuestionnaireResponseSubmission = async (requestBody: Bundle
               drug,
               requirement,
               questionnaireResponse,
-              stakeholderReference
+              stakeholderReference,
+              patient
             );
           } else {
             return await createMetRequirementAndUpdateCaseNotRequiredToDispense(

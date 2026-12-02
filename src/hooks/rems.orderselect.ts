@@ -23,11 +23,9 @@ const handler = (req: TypedRequestBody, res: any) => {
   const context = req.body.context;
   const selection = context.selections?.[0];
   // todo: type the non-generic typedrequestbody with fhir r4 bundle
-  const contextRequest = context.draftOrders?.entry?.filter(entry => {
-    if (entry.resource) {
-      return selection === `${entry.resource.resourceType}/${entry.resource.id}`;
-    }
-  })[0].resource;
+  const contextRequest = context.draftOrders?.entry?.find(
+    entry => entry.resource && selection === `${entry.resource.resourceType}/${entry.resource.id}`
+  )?.resource;
   handleHook(req, res, hookPrefetch, contextRequest, handleCardOrder);
 };
 

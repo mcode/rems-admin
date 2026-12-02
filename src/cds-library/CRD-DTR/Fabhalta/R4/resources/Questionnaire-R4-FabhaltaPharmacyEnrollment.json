@@ -1,0 +1,389 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "FabhaltaPharmacyEnrollmentForm",
+  "name": "FabhaltaPharmacyEnrollmentForm",
+  "title": "Fabhalta REMS Pharmacy Enrollment Form",
+  "status": "draft",
+  "subjectType": [
+    "HealthcareService"
+  ],
+  "date": "2026-07-16",
+  "publisher": "FDA-REMS",
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/StructureDefinition/cqf-library",
+      "valueCanonical": "http://hl7.org/fhir/us/davinci-dtr/Library/FabhaltaPharmacyEnrollment-prepopulation"
+    }
+  ],
+  "item": [
+    {
+      "linkId": "1",
+      "text": "REMS Pharmacy Information",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "1.1",
+          "text": "Enrollment Type",
+          "type": "choice",
+          "required": false,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "initial",
+                "display": "Initial pharmacy enrollment"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "change-information",
+                "display": "Change of information for enrolled pharmacy"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "change-representative",
+                "display": "Change of Authorized Representative"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.2",
+          "text": "Authorized Representative Information",
+          "type": "group",
+          "item": [
+            {
+              "linkId": "1.2.1",
+              "text": "First Name",
+              "type": "string",
+              "required": true
+            },
+            {
+              "linkId": "1.2.2",
+              "text": "Middle Initial",
+              "type": "string",
+              "required": false
+            },
+            {
+              "linkId": "1.2.3",
+              "text": "Last Name",
+              "type": "string",
+              "required": true
+            },
+            {
+              "linkId": "1.2.4",
+              "text": "Title/Position",
+              "type": "string",
+              "required": true
+            },
+            {
+              "linkId": "1.2.5",
+              "text": "Preferred Method of Contact",
+              "type": "choice",
+              "required": false,
+              "answerOption": [
+                {
+                  "valueCoding": {
+                    "code": "fax",
+                    "display": "Fax"
+                  }
+                },
+                {
+                  "valueCoding": {
+                    "code": "email",
+                    "display": "Email"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.2.6",
+              "text": "Email",
+              "type": "string",
+              "required": true
+            },
+            {
+              "linkId": "1.2.7",
+              "text": "Office Phone",
+              "type": "string",
+              "required": true
+            },
+            {
+              "linkId": "1.2.8",
+              "text": "Office Fax",
+              "type": "string",
+              "required": true
+            },
+            {
+              "linkId": "1.2.9",
+              "text": "Alternative Office Phone",
+              "type": "string",
+              "required": false
+            }
+          ]
+        },
+        {
+          "linkId": "1.3",
+          "text": "Pharmacy Information",
+          "type": "group",
+          "item": [
+            {
+              "linkId": "1.3.1",
+              "text": "Pharmacy Name",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"FabhaltaPharmacyEnrollmentPrepopulation\".PharmacyName"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.2",
+              "text": "Address Line 1",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"FabhaltaPharmacyEnrollmentPrepopulation\".AddressLine1"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.3",
+              "text": "Address Line 2",
+              "type": "string",
+              "required": false,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"FabhaltaPharmacyEnrollmentPrepopulation\".AddressLine2"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.4",
+              "text": "City",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"FabhaltaPharmacyEnrollmentPrepopulation\".City"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.5",
+              "text": "State",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"FabhaltaPharmacyEnrollmentPrepopulation\".State"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.6",
+              "text": "ZIP",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"FabhaltaPharmacyEnrollmentPrepopulation\".Zip"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.7",
+              "text": "National Provider Identifier (NPI)",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"FabhaltaPharmacyEnrollmentPrepopulation\".NPI"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.8",
+              "text": "Pharmacy Phone",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"FabhaltaPharmacyEnrollmentPrepopulation\".Phone"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.9",
+              "text": "Pharmacy Fax",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"FabhaltaPharmacyEnrollmentPrepopulation\".Fax"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "2",
+      "text": "Pharmacy Setting",
+      "type": "choice",
+      "required": true,
+      "answerOption": [
+        {
+          "valueCoding": {
+            "code": "outpatient",
+            "display": "Outpatient"
+          }
+        },
+        {
+          "valueCoding": {
+            "code": "inpatient",
+            "display": "Inpatient"
+          }
+        }
+      ]
+    },
+    {
+      "linkId": "3",
+      "text": "Outpatient Pharmacy Attestations",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "3.1",
+          "text": "By signing below, I agree that I have read this Pharmacy Agreement and understand my obligations as the Authorized Representative designated by this pharmacy.\nAs the Authorized Representative, I must:\n• Review the Healthcare Provider Safety Brochure.\n• Train all relevant staff involved in dispensing FABHALTA using the Healthcare Provider Safety Brochure.\n• Establish processes and procedures to contact the prescriber to assess the patient’s vaccination status for up to date meningococcal and pneumococcal vaccines according to the current Advisory Committee on Immunization Practices (ACIP) recommendations including antibacterial drug prophylaxis, if needed, before treatment initiation and document the findings.\n• For patients who are not up to date with meningococcal and pneumococcal vaccines when starting treatment: Establish processes and procedures to assess the patient’s vaccination status for up to date meningococcal and pneumococcal vaccines including antibacterial drug prophylaxis, if needed, by contacting the prescriber before dispensing prescriptions for up to 6 months after the first dose and document the findings.\nBefore dispensing the first dose, all outpatient pharmacy staff must:\n• Obtain authorization to dispense each prescription by contacting the REMS to verify the prescriber is certified.\n• Assess the patient’s vaccination status for up to date meningococcal and pneumococcal vaccines according to the current ACIP recommendations including antibacterial drug prophylaxis, if needed, by contacting the prescriber and document the findings through the processes and procedures established as a requirement of the REMS.\nFor up to 6 months after dispensing the first dose, all outpatient pharmacy staff must:\n• Obtain authorization to dispense each prescription by contacting the REMS to verify the prescriber is certified.\n• For patients who are not initially up to date with meningococcal and pneumococcal vaccines when starting treatment: Assess the patient’s vaccination status for up to date meningococcal and pneumococcal vaccines including antibacterial drug prophylaxis, if needed, by contacting the prescriber and document the findings through the processes and procedures established as a requirement of the REMS.\nAfter the first 6 months of dispensing, all outpatient pharmacy staff must:\n• Obtain authorization to dispense each prescription by contacting the REMS to verify the prescriber is certified.\nAt all times, my outpatient pharmacy must:\n• Report adverse events suggestive of serious bacterial infections to Novartis Pharmaceuticals Corporation by phone at 1-888-669-6682.\n• Not distribute, transfer, loan, or sell FABHALTA, except to certified pharmacies.\n• Maintain records of staff’s completion of REMS training.\n• Maintain records that all processes and procedures are in place and are being followed.\n• Comply with audits carried out by Novartis Pharmaceuticals Corporation or a third party acting on behalf of Novartis Pharmaceuticals Corporation to ensure that all processes and procedures are in place and are being followed.\nTo maintain certification to dispense, any new Authorized Representative must:\n• Enroll in the REMS by completing and submitting this Outpatient Pharmacy Enrollment Form to the REMS.\nI understand that if the pharmacy does not maintain compliance with the requirements of the REMS, the pharmacy will no longer be able to dispense FABHALTA.\nI understand that the FABHALTA REMS and its agents or contractors may contact me to support the administration of the REMS.\nBy completing and submitting this form as directed above and receiving certification confirmation, your pharmacy will be certified in the FABHALTA REMS. You will receive confirmation of your certification via your preferred method of contact.",
+          "type": "display"
+        },
+        {
+          "linkId": "3.2",
+          "text": "I agree to the outpatient pharmacy attestations.",
+          "type": "boolean",
+          "required": true
+        }
+      ],
+      "enableWhen": [
+        {
+          "question": "2",
+          "operator": "=",
+          "answerCoding": {
+            "code": "outpatient"
+          }
+        }
+      ]
+    },
+    {
+      "linkId": "4",
+      "text": "Inpatient Pharmacy Attestations",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "4.1",
+          "text": "Inpatient Pharmacy Location",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "hospital",
+                "display": "Hospital"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "hospice",
+                "display": "Hospice"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "rehabilitation-facility",
+                "display": "Rehabilitation Facility"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "4.2",
+          "text": "By signing below, I agree that I have read this Pharmacy Agreement and understand my obligations as the Authorized Representative designated by this pharmacy.\nAs the Authorized Representative, I must:\n•\n•\n•\n• Review the Healthcare Provider Safety Brochure. Train all relevant staff involved in dispensing FABHALTA using the Healthcare Provider Safety Brochure. Establish processes and procedures to verify if the patient is initiating or continuing treatment. For patients initiating treatment: Establish processes and procedures to contact the prescriber to assess the patient’s vaccination status for up to date meningococcal and pneumococcal vaccines according to the current Advisory Committee on Immunization Practices (ACIP) recommendations including antibacterial drug prophylaxis, if needed, before treatment initiation and document the findings.\nBefore dispensing the first dose, all inpatient pharmacy staff must:\n• Verify if the patient is initiating or continuing treatment through the processes and procedures established as a requirement of the REMS.\n• For patients initiating treatment: Obtain authorization to dispense by contacting the REMS to verify the prescriber is certified.\n• For patients initiating treatment: Assess the patient’s vaccination status for up to date meningococcal and pneumococcal vaccines according to the current ACIP recommendations, including antibacterial drug prophylaxis, by contacting the prescriber and document the findings through the processes and procedures established as a requirement of the REMS.\nAt discharge, all inpatient pharmacy staff must:\n• Dispense no more than a 30 days’ supply\nAt all times, my inpatient pharmacy must:\n• Report adverse events suggestive of serious bacterial infections to Novartis Pharmaceuticals Corporation by phone at 1-888-669-6682.\n• Not distribute, transfer, loan, or sell FABHALTA, except to certified pharmacies.\n• Maintain records of staff’s completion of REMS training.\n• Maintain records that all processes and procedures are in place and are being followed.\n• Comply with audits carried out by Novartis Pharmaceuticals Corporation or a third party acting on behalf of Novartis Pharmaceuticals Corporation to ensure that all processes and procedures are in place and are being followed.\nTo maintain certification to dispense, any new Authorized Representative must:\n• Enroll in the REMS by completing and submitting this Inpatient Pharmacy Enrollment Form to the REMS.\nI understand that if the pharmacy does not maintain compliance with the requirements of the REMS, the pharmacy will no longer be able to dispense FABHALTA.\nI understand that the FABHALTA REMS and its agents or contractors may contact me to support the administration of the REMS.\nBy completing and submitting this form as directed above and receiving certification confirmation, your pharmacy will be certified in the FABHALTA REMS. You will receive confirmation of your certification via your preferred method of contact.",
+          "type": "display"
+        },
+        {
+          "linkId": "4.3",
+          "text": "I agree to the inpatient pharmacy attestations.",
+          "type": "boolean",
+          "required": true
+        }
+      ],
+      "enableWhen": [
+        {
+          "question": "2",
+          "operator": "=",
+          "answerCoding": {
+            "code": "inpatient"
+          }
+        }
+      ]
+    },
+    {
+      "linkId": "5",
+      "text": "Signature",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "5.1",
+          "text": "Authorized Representative Signature (typed name)",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "5.2",
+          "text": "Signature Date",
+          "type": "date",
+          "required": true
+        }
+      ]
+    }
+  ]
+}
