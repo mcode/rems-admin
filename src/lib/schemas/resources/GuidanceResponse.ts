@@ -1,19 +1,51 @@
-import mongoose, { model } from 'mongoose';
-import { GuidanceResponse } from 'fhir/r4';
+import { model, Schema } from 'mongoose';
+import {
+  GuidanceResponse,
+  Identifier as FhirIdentifier,
+  Reference as FhirReference
+} from 'fhir/r4';
 import Identifier from '../models/Identifier';
 import Reference from '../models/Reference';
 import CodeableConcept from '../models/CodeableConcept';
 import DomainResource from './DomainResource';
-import Library from './Library';
-import ValueSet from './ValueSet';
 import Annotation from '../models/Annotation';
 import DataRequirement from '../models/DataRequirement';
 
-function GuidanceResponseSchema() {
-  const GuidanceResponseInterface = {
+interface StoredGuidanceResponse extends GuidanceResponse {
+  occurenceDateTime?: Date;
+  dispensingPharmacyIdentifiers?: FhirIdentifier[];
+  dispensingAuthorizationIssued?: boolean;
+}
+
+// Carry FHIR extensions and nested identifiers through to the stored response.
+const elementOptions = { _id: false, strict: false };
+const identifierMetadata = new Schema({}, elementOptions);
+const responseReference = new Schema<FhirReference>(
+  { reference: String, type: { type: String }, display: String },
+  elementOptions
+);
+const requestIdentifier = new Schema<FhirIdentifier>(
+  {
+    system: String,
+    value: String,
+    use: String,
+    type: identifierMetadata,
+    period: identifierMetadata,
+    assigner: responseReference
+  },
+  elementOptions
+);
+
+const guidanceResponseSchema = new Schema<StoredGuidanceResponse>(
+  {
     ...DomainResource,
+    resourceType: {
+      type: String,
+      default: 'GuidanceResponse' as const,
+      set: () => 'GuidanceResponse'
+    },
     requestIdentifier: {
-      type: Identifier,
+      type: requestIdentifier,
       default: void 0
     },
     identifier: {
@@ -29,7 +61,7 @@ function GuidanceResponseSchema() {
       default: void 0
     },
     subject: {
-      type: Reference,
+      type: responseReference,
       default: void 0
     },
     encounter: {
@@ -38,6 +70,10 @@ function GuidanceResponseSchema() {
     },
     occurenceDateTime: {
       type: Date,
+      default: void 0
+    },
+    occurrenceDateTime: {
+      type: String,
       default: void 0
     },
     performer: {
@@ -57,11 +93,11 @@ function GuidanceResponseSchema() {
       default: void 0
     },
     evaluationMessage: {
-      type: [Reference],
+      type: [responseReference],
       default: void 0
     },
     outputParameters: {
-      type: Reference,
+      type: responseReference,
       default: void 0
     },
     result: {
@@ -71,17 +107,35 @@ function GuidanceResponseSchema() {
     dataRequirement: {
       type: [DataRequirement],
       default: void 0
+    },
+    contained: {
+      type: [Schema.Types.Mixed],
+      default: void 0
+    },
+    dispensingPharmacyIdentifiers: {
+      type: [Schema.Types.Mixed],
+      default: void 0,
+      select: false
+    },
+    dispensingAuthorizationIssued: {
+      type: Boolean,
+      select: false
     }
-  };
-  return new mongoose.Schema<GuidanceResponse>(GuidanceResponseInterface, { versionKey: false });
-}
-
-const qSchema = GuidanceResponseSchema();
-qSchema.add({
-  contained: {
-    type: [qSchema, Library, ValueSet],
-    default: void 0
+  },
+  {
+    versionKey: false,
+    toJSON: {
+      transform: (_document, resource) => {
+        delete resource.dispensingPharmacyIdentifiers;
+        delete resource.dispensingAuthorizationIssued;
+        return resource;
+      }
+    }
   }
-});
-const GuidanceResponseModel = model<GuidanceResponse>('GuidanceResponse', qSchema);
+);
+guidanceResponseSchema.index(
+  { 'identifier.value': 1, 'identifier.system': 1 },
+  { partialFilterExpression: { dispensingAuthorizationIssued: true } }
+);
+const GuidanceResponseModel = model('GuidanceResponse', guidanceResponseSchema);
 export default GuidanceResponseModel;
