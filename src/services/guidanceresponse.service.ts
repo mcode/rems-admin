@@ -4,6 +4,7 @@ import GuidanceResponseModel from '../lib/schemas/resources/GuidanceResponse';
 import { Parameters, Medication, Patient, MedicationRequest } from 'fhir/r4';
 import { getCaseInfo } from '../lib/etasu';
 import { RemsCase } from '../fhir/models';
+import { getDrugCodeFromMedicationRequest, selectMedicationCoding } from '../hooks/hookResources';
 
 module.exports.searchById = async (args: any) => {
   const { id } = args;
@@ -21,35 +22,9 @@ module.exports.create = async (args: any, req: any) => {
 const getMedicationCode = (
   medication: Medication | MedicationRequest | undefined
 ): string | undefined => {
-  // grab the medication drug code from the Medication resource
-  let drugCode;
-  if (medication?.resourceType == 'Medication') {
-    medication?.code?.coding?.forEach(medCode => {
-      if (medCode?.system?.endsWith('rxnorm')) {
-        drugCode = medCode?.code;
-      }
-    });
-  } else {
-    if (medication?.medicationCodeableConcept) {
-      medication?.medicationCodeableConcept?.coding?.forEach(medCode => {
-        if (medCode.system?.endsWith('rxnorm')) {
-          drugCode = medCode.code;
-        }
-      });
-    } else if (medication?.medicationReference) {
-      const ref = medication.medicationReference.reference;
-      if (ref?.startsWith('#')) {
-        const containedRef = ref.slice(1);
-        const match = medication.contained?.find(res => {
-          return res.id === containedRef;
-        });
-        if (match?.resourceType === 'Medication') {
-          return getMedicationCode(match);
-        }
-      }
-    }
-  }
-  return drugCode;
+  return medication?.resourceType === 'Medication'
+    ? selectMedicationCoding(medication.code?.coding)?.code
+    : getDrugCodeFromMedicationRequest(medication)?.code;
 };
 
 module.exports.remsEtasu = async (args: any, context: any, logger: any) => {
@@ -99,7 +74,7 @@ module.exports.remsEtasu = async (args: any, context: any, logger: any) => {
 
     // grab the patient demographics from the Patient resource in the parameters
     const remsCaseSearchDict = {
-      patientFirstName: patient?.name?.[0]?.given,
+      patientFirstName: patient?.name?.[0]?.given?.[0],
       patientLastName: patient?.name?.[0]?.family,
       patientDOB: patient?.birthDate,
       drugCode: drugCode
