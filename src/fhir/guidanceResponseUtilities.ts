@@ -55,7 +55,8 @@ export class GuidanceResponseUtilities {
       requestIdentifier?: Identifier;
     }
   ): Parameters {
-    const status = !etasu && decision ? decision.status : this.translateStatus(etasu?.status);
+    const status =
+      !etasu && decision?.status === 'success' ? 'success' : this.translateStatus(etasu?.status);
     const guidanceResponse: GuidanceResponse = {
       resourceType: 'GuidanceResponse',
       status,
@@ -64,7 +65,7 @@ export class GuidanceResponseUtilities {
     if (patient?.id) guidanceResponse.subject = { reference: 'Patient/' + patient.id };
 
     const outputParameters = this.processEtasuRequirements(etasu);
-    const denial = status === 'success' ? undefined : formatDenial(decision);
+    const denial = formatDenial(decision);
     if (denial) {
       // Request Generator reads this array. PIMS treats case_number as metadata.
       outputParameters.parameter ??= [formatCaseNumberParameter(etasu)];
@@ -102,6 +103,15 @@ export class GuidanceResponseUtilities {
     const denial = formatDenial(decision);
     const patientId = details.patient?.id;
     const hasPatientId = typeof patientId === 'string' && patientId.length > 0;
+    const auditPatient =
+      authorization && details.patient && !decision.remsCase && !hasPatientId
+        ? createContainedPatient(details.patient)
+        : undefined;
+    const subjectReference = hasPatientId
+      ? 'Patient/' + patientId
+      : auditPatient
+      ? '#' + auditPatient.id
+      : undefined;
     const authorizationIdentifier = authorization && {
       type: { coding: [dispensingCodes.identifierType] },
       system: config.dispensingAuthorization.identifierSystem,
@@ -114,11 +124,15 @@ export class GuidanceResponseUtilities {
       moduleUri: MODULE_URI,
       status: decision.status,
       occurrenceDateTime: evaluatedAt.toISOString(),
-      contained: denial ? [rdaOutputParameters, denial.outcome] : [rdaOutputParameters],
+      contained: [
+        rdaOutputParameters,
+        ...(denial ? [denial.outcome] : []),
+        ...(auditPatient ? [auditPatient] : [])
+      ],
       outputParameters: { reference: '#' + rdaOutputParameters.id },
       ...(authorizationIdentifier && { identifier: [authorizationIdentifier] }),
       ...(requestIdentifier && { requestIdentifier }),
-      ...(hasPatientId && { subject: { reference: 'Patient/' + patientId } }),
+      ...(subjectReference && { subject: { reference: subjectReference } }),
       ...(denial && {
         evaluationMessage: [{ reference: '#' + denial.outcome.id }],
         note: denial.note
@@ -143,13 +157,26 @@ export class GuidanceResponseUtilities {
   }
 }
 
+function createContainedPatient(patient: Patient): Patient {
+  const name = patient.name?.[0];
+  return {
+    resourceType: 'Patient',
+    id: 'rdaPatient',
+    name: [{ given: name?.given?.slice(0, 1), family: name?.family }],
+    birthDate: patient.birthDate
+  };
+}
+
 function formatDispensingOutput({
-  decision: { remsCase },
+  decision: { remsCase, medicationCoding },
   pharmacyReference,
   authorization
 }: DispensingResponseDetails): Parameters {
   const parameter: ParametersParameter[] = [];
   if (remsCase) parameter.push(formatCaseNumberParameter(remsCase));
+  if (medicationCoding) {
+    parameter.push({ name: 'medication', valueCodeableConcept: { coding: [medicationCoding] } });
+  }
   const remsPatientId = caseText(remsCase?.remsPatientId);
   if (remsPatientId) {
     parameter.push({ name: 'rems_patient_id', valueString: remsPatientId });

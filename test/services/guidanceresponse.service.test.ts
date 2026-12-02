@@ -7,12 +7,14 @@ import type {
   GuidanceResponse,
   HealthcareService,
   Medication as FhirMedication,
+  MedicationRequest,
   OperationOutcome,
   Organization,
   Parameters,
   ParametersParameter,
   Patient
 } from 'fhir/r4';
+import type { Card } from '../../src/rems-cds-hooks/resources/HookTypes';
 import config from '../../src/config';
 import { FhirUtilities } from '../../src/fhir/utilities';
 import {
@@ -121,6 +123,9 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
     await medicationCollection.deleteOne({ name: 'Synthetic RDA test medication' });
     await medicationCollection.deleteOne({ name: 'Synthetic no-requirements medication' });
     await metRequirementsCollection.deleteMany({
+      stakeholderId: /^HealthcareService\/legacy-rda-/
+    });
+    await metRequirementsCollection.deleteMany({
       drugName: 'Fabhalta',
       stakeholderId: { $regex: '^(Organization/rda-|urn:rems:case:)' }
     });
@@ -163,6 +168,7 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
       drugNdcCode: options.drugNdcCode ?? medication.ndcCode,
       status: options.status ?? (incomplete.length ? 'Pending' : 'Approved'),
       currentPharmacyId: pharmacyRef,
+      currentPrescriberId: 'Practitioner/rda-test',
       metRequirements: medication.requirements
         .filter(requirement => requirement.requiredToDispense)
         .map(requirement => ({
@@ -176,6 +182,90 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
           completed: !incomplete.includes(requirement.stakeholderType)
         }))
     });
+  }
+
+  function draftOrder(subject: Patient, ndc: string): MedicationRequest {
+    return {
+      resourceType: 'MedicationRequest',
+      id: 'rda-order',
+      status: 'draft',
+      intent: 'order',
+      subject: { reference: 'Patient/' + subject.id },
+      medicationCodeableConcept: { coding: [{ system: ndcSystem, code: ndc }] }
+    };
+  }
+
+  async function signOrder(subject: Patient, selectedPharmacy?: HealthcareService) {
+    const result = await fetch(new URL('/cds-services/rems-order-sign', base), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        hook: 'order-sign',
+        hookInstance: randomUUID(),
+        context: {
+          patientId: subject.id,
+          userId: 'Practitioner/rda-test',
+          draftOrders: {
+            resourceType: 'Bundle',
+            type: 'collection',
+            entry: [{ resource: draftOrder(subject, fabhalta.ndcCode) }]
+          }
+        },
+        prefetch: { patient: subject, pharmacy: selectedPharmacy }
+      })
+    });
+    assert.equal(result.status, 200, result.statusText);
+    const { cards } = (await result.json()) as { cards: Card[] };
+    assert.equal(cards[0]?.summary, 'Pharmacy Certification Status');
+    return cards[0];
+  }
+
+  async function submitEnrollment(
+    subject: Patient,
+    ndc: string,
+    form: string,
+    reference?: string,
+    pharmacyResource?: Organization | HealthcareService,
+    answerNpi?: string,
+    stakeholder: 'pharmacy' | 'prescriber' = 'pharmacy'
+  ) {
+    const parameters: ParametersParameter[] = [
+      { name: 'prescription', valueReference: { reference: 'MedicationRequest/rda-order' } },
+      { name: 'source-patient', valueReference: { reference: 'Patient/' + subject.id } }
+    ];
+    if (reference) parameters.push({ name: stakeholder, valueReference: { reference } });
+    const parts: Bundle['entry'] = [
+      {
+        resource: {
+          resourceType: 'MessageHeader',
+          eventCoding: { code: 'test' },
+          source: { endpoint: 'urn:test' },
+          focus: [{ reference: 'Parameters/enrollment' }]
+        }
+      },
+      { resource: { resourceType: 'Parameters', id: 'enrollment', parameter: parameters } },
+      { resource: subject },
+      { resource: { ...draftOrder(subject, ndc), status: 'active' } },
+      {
+        resource: {
+          resourceType: 'QuestionnaireResponse',
+          questionnaire: 'http://example.test/Questionnaire/' + form,
+          status: 'completed',
+          ...(answerNpi && {
+            item: [
+              { linkId: '1', item: [{ linkId: '1.3.7', answer: [{ valueString: answerNpi }] }] }
+            ]
+          })
+        }
+      }
+    ];
+    if (pharmacyResource) parts.push({ resource: pharmacyResource });
+    const submitted = await invoke('/QuestionnaireResponse/$submit', {
+      resourceType: 'Bundle',
+      type: 'message',
+      entry: parts
+    });
+    assert.equal(submitted.status, 201, await submitted.text());
   }
 
   async function search(token: string) {
@@ -351,7 +441,46 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
     assert.equal(result.status, 'failure');
   });
 
-  it('preserves read-only approval for a configured medication with no requirements', async () => {
+  it('reports a missing case with failure and a coded denial in ETASU', async () => {
+    const subject = { ...patient, name: [{ given: ['Missing'], family: randomUUID() }] };
+    const lookup = forPatient(medicationInput(fabhalta.ndcCode, ndcSystem), subject);
+    const etasu = await operation('$rems-etasu', lookup);
+    assert.equal(etasu.status, 'failure');
+    assert.deepEqual(reasons(etasu), ['case-invalid']);
+    assert.ok(etasu.note?.[0]?.text);
+    assert.equal(
+      outputParameter(etasu, 'case_number')?._valueString?.extension?.[0]?.valueCode,
+      'not-applicable'
+    );
+    const rda = await operation('$rems-rda', [...lookup, pharmacyInput()]);
+    assert.equal(rda.status, 'data-required');
+    assert.deepEqual(reasons(rda), reasons(etasu));
+  });
+
+  it('reports dispensing denials for an Approved ETASU case without writing', async () => {
+    const remsCase = await createCase(drug, ['pharmacist'], patient, { status: 'Approved' });
+    const inputs = [forCase(remsCase.case_number), pharmacyInput()];
+    const count = await GuidanceResponseModel.countDocuments();
+    const before = await remsCaseCollection
+      .findById(remsCase._id)
+      .select('+dispenseAuthorizations')
+      .lean();
+    const etasu = await operation('$rems-etasu', inputs);
+    assert.equal(etasu.status, 'success');
+    assert.equal(etasu.identifier, undefined);
+    assert.deepEqual(reasons(etasu), ['pharmacy-not-certified']);
+    assert.equal(await GuidanceResponseModel.countDocuments(), count);
+    assert.deepEqual(
+      await remsCaseCollection.findById(remsCase._id).select('+dispenseAuthorizations').lean(),
+      before
+    );
+    const rda = await operation('$rems-rda', inputs);
+    assert.equal(rda.status, 'data-required');
+    assert.equal(rda.identifier, undefined);
+    assert.deepEqual(reasons(rda), reasons(etasu));
+  });
+
+  it('keeps case-less ETASU read-only and stores the medication and a minimal Patient on the RDA', async () => {
     const empty = await medicationCollection.create({
       name: 'Synthetic no-requirements medication',
       codeSystem: rxNormSystem,
@@ -359,11 +488,34 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
       ndcCode: '',
       requirements: []
     });
-    const inputs = forPatient(medicationInput(empty.code));
+    const subject: Patient = {
+      resourceType: 'Patient',
+      name: [{ given: ['Synthetic', 'Middle'], family: 'Audit', prefix: ['Dr'] }],
+      birthDate: patient.birthDate,
+      telecom: [{ value: 'unused' }]
+    };
+    const inputs = forPatient(medicationInput(empty.code), subject);
     const result = await operation('$rems-etasu', inputs);
     assert.equal(result.status, 'success');
     assert.equal(result.identifier, undefined);
-    assert.equal((await operation('$rems-rda', [...inputs, pharmacyInput()])).status, 'success');
+    const approved = await operation('$rems-rda', [...inputs, pharmacyInput()]);
+    assert.equal(approved.status, 'success');
+    const identifier = approved.identifier?.[0]?.value;
+    assert.ok(identifier);
+    const found = (await search(identifier)).entry?.[0]?.resource as GuidanceResponse;
+    assert.equal(found.id, approved.id);
+    assert.deepEqual(outputParameter(found, 'medication')?.valueCodeableConcept?.coding, [
+      { system: rxNormSystem, code: empty.code }
+    ]);
+    const demographics = found.contained?.find(resource => resource.resourceType === 'Patient');
+    assert.ok(demographics?.id);
+    assert.equal(found.subject?.reference, '#' + demographics.id);
+    assert.deepEqual(demographics, {
+      resourceType: 'Patient',
+      id: demographics.id,
+      name: [{ given: ['Synthetic'], family: 'Audit' }],
+      birthDate: subject.birthDate
+    });
   });
 
   it('accepts the UCSF five-code list and an NDC-only Fabhalta request', async () => {
@@ -403,6 +555,13 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
       const result = await operation('$rems-rda', inputs);
       assert.equal(outputParameter(result, 'case_number')?.valueString, remsCase.case_number);
       assert.equal(result.status, remsCase === brandCase ? 'success' : 'data-required');
+      const byNumber = await operation('$rems-rda', [
+        forCase(remsCase.case_number),
+        pharmacyInput()
+      ]);
+      assert.deepEqual(outputParameter(byNumber, 'medication')?.valueCodeableConcept?.coding, [
+        { system: ndcSystem, code: remsCase.drugNdcCode }
+      ]);
     }
   });
 
@@ -422,6 +581,8 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
     it(
       'records the pharmacy NPI from ' + kind + ' and matches only the enrolled pharmacy',
       async () => {
+        const withoutReference = kind === 'NPI without reference';
+        const enrolledNpi = withoutReference ? '1111111112' : npi;
         const subject = { ...patient, name: [{ given: ['Pharmacy'], family: randomUUID() }] };
         const enrolled: Organization = {
           resourceType: 'Organization',
@@ -429,64 +590,44 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
           identifier: pharmacy.identifier
         };
         const reference = 'Organization/' + enrolled.id;
-        const remsCase = await createCase(fabhalta, ['pharmacist'], subject, {
-          pharmacyRef: kind === 'NPI without reference' ? '' : reference
-        });
-        const parameters: ParametersParameter[] = [
-          { name: 'prescription', valueReference: { reference: 'MedicationRequest/rda-order' } },
-          { name: 'source-patient', valueReference: { reference: 'Patient/' + subject.id } }
-        ];
-        if (kind !== 'NPI without reference') {
-          parameters.push({ name: 'pharmacy', valueReference: { reference } });
+        let remsCase;
+        if (withoutReference) {
+          assert.equal((await signOrder(subject)).indicator, 'warning');
+          remsCase = await remsCaseCollection
+            .findOne({ patientLastName: subject.name?.[0]?.family, drugNdcCode: fabhalta.ndcCode })
+            .orFail();
+          trackedCases.push(remsCase.case_number);
+          await submitEnrollment(
+            subject,
+            fabhalta.ndcCode,
+            'FabhaltaPrescriberEnrollmentForm',
+            'Practitioner/rda-test',
+            undefined,
+            undefined,
+            'prescriber'
+          );
+        } else {
+          remsCase = await createCase(fabhalta, ['pharmacist'], subject, {
+            pharmacyRef: reference
+          });
         }
-        const parts: Bundle['entry'] = [
-          {
-            resource: {
-              resourceType: 'MessageHeader',
-              eventCoding: { code: 'test' },
-              source: { endpoint: 'urn:test' },
-              focus: [{ reference: 'Parameters/enrollment' }]
-            }
-          },
-          { resource: { resourceType: 'Parameters', id: 'enrollment', parameter: parameters } },
-          { resource: subject },
-          {
-            resource: {
-              resourceType: 'MedicationRequest',
-              id: 'rda-order',
-              status: 'active',
-              intent: 'order',
-              subject: { reference: 'Patient/' + subject.id },
-              medicationCodeableConcept: { coding: [{ system: ndcSystem, code: '0078-1189-20' }] }
-            }
-          },
-          {
-            resource: {
-              resourceType: 'QuestionnaireResponse',
-              questionnaire: 'http://example.test/Questionnaire/FabhaltaPharmacyEnrollmentForm',
-              status: 'completed',
-              ...(kind !== 'resource identifier' && {
-                item: [{ linkId: '1', item: [{ linkId: '1.3.7', answer: [{ valueString: npi }] }] }]
-              })
-            }
-          }
-        ];
-        if (kind === 'resource identifier') parts.push({ resource: enrolled });
-        const submitted = await invoke('/QuestionnaireResponse/$submit', {
-          resourceType: 'Bundle',
-          type: 'message',
-          entry: parts
-        });
-        assert.equal(submitted.status, 201, await submitted.text());
+        await submitEnrollment(
+          subject,
+          fabhalta.ndcCode,
+          'FabhaltaPharmacyEnrollmentForm',
+          withoutReference ? undefined : reference,
+          kind === 'resource identifier' ? enrolled : undefined,
+          kind === 'resource identifier' ? undefined : enrolledNpi
+        );
         const completedCase = await remsCaseCollection.findById(remsCase._id).orFail();
         const completion = completedCase.metRequirements.find(
           entry => entry.requirementName === 'Pharmacy Enrollment'
         );
-        assert.equal(completion?.pharmacyNpi, npi);
+        assert.equal(completion?.pharmacyNpi, enrolledNpi);
         const recorded = await metRequirementsCollection
           .findById(completion?.metRequirementId)
           .orFail();
-        assert.equal(recorded.pharmacyNpi, npi);
+        assert.equal(recorded.pharmacyNpi, enrolledNpi);
         assert.ok(recorded.stakeholderId);
         if (kind !== 'NPI without reference') {
           assert.equal(
@@ -499,7 +640,46 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
             'success'
           );
         }
-        const differentReference = { ...pharmacy, id: 'translated-rda-pharmacy' };
+        const differentReference = {
+          ...pharmacy,
+          id: 'translated-rda-pharmacy',
+          identifier: [{ ...pharmacy.identifier?.[0], value: enrolledNpi }]
+        };
+        if (withoutReference) {
+          const card = await signOrder(subject, differentReference);
+          assert.equal(card.indicator, 'info');
+          assert.ok(!card.links?.some(link => link.type === 'smart'));
+          const unrelated = {
+            ...subject,
+            id: randomUUID(),
+            name: [{ given: ['Other'], family: randomUUID() }]
+          };
+          const unrelatedCase = await createCase(fabhalta, ['pharmacist'], unrelated);
+          assert.equal((await signOrder(unrelated, differentReference)).indicator, 'warning');
+          const unrelatedRda = await operation('$rems-rda', [
+            forCase(unrelatedCase.case_number),
+            pharmacyInput(differentReference)
+          ]);
+          assert.deepEqual(reasons(unrelatedRda), ['pharmacy-not-certified']);
+        }
+        const optionalIdentity = pharmacyInput({
+          ...differentReference,
+          identifier: [
+            { system: '', value: 'invalid-system' },
+            ...(differentReference.identifier ?? [])
+          ]
+        });
+        const etasu = await operation('$rems-etasu', [
+          forCase(remsCase.case_number),
+          optionalIdentity
+        ]);
+        assert.equal(etasu.status, 'success');
+        assert.equal(reasons(etasu), undefined);
+        const malformedRda = await invoke('/GuidanceResponse/$rems-rda', {
+          resourceType: 'Parameters',
+          parameter: [forCase(remsCase.case_number), optionalIdentity]
+        });
+        assert.equal(malformedRda.status, 400);
         assert.equal(
           (
             await operation('$rems-rda', [
@@ -515,13 +695,14 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
           .select('+dispenseAuthorizations')
           .lean()
           .orFail();
+        const otherPharmacy = {
+          ...differentReference,
+          id: 'other-rda-pharmacy',
+          identifier: [{ ...pharmacy.identifier?.[0], value: '1098765432' }]
+        };
         const denied = await operation('$rems-rda', [
           forCase(remsCase.case_number),
-          pharmacyInput({
-            ...differentReference,
-            id: 'other-rda-pharmacy',
-            identifier: [{ ...pharmacy.identifier?.[0], value: '1098765432' }]
-          })
+          pharmacyInput(otherPharmacy)
         ]);
         assert.deepEqual(reasons(denied), ['pharmacy-not-certified']);
         assert.equal(denied.identifier, undefined);
@@ -529,9 +710,62 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
           await remsCaseCollection.findById(remsCase._id).select('+dispenseAuthorizations').lean(),
           beforeDenial
         );
+        const wrongPharmacyEtasu = await operation('$rems-etasu', [
+          forCase(remsCase.case_number),
+          pharmacyInput(otherPharmacy)
+        ]);
+        assert.deepEqual(reasons(wrongPharmacyEtasu), reasons(denied));
+        if (withoutReference)
+          assert.equal((await signOrder(subject, otherPharmacy)).indicator, 'warning');
       }
     );
   }
+
+  it('updates legacy Turalio enrollment by requirement name and authorizes only the completing pharmacy', async () => {
+    const turalio = await medicationCollection.findOne({ name: 'Turalio' }).orFail();
+    const requirement = turalio.requirements.find(
+      item => item.resourceId === 'TuralioPharmacistEnrollment'
+    );
+    assert.ok(requirement?.requiredToDispense);
+    const subject = { ...patient, name: [{ given: ['Legacy'], family: randomUUID() }] };
+    const previous = { ...pharmacy, id: 'legacy-previous', identifier: undefined };
+    const completing = { ...pharmacy, id: 'legacy-rda-' + randomUUID() };
+    const reference = 'HealthcareService/' + completing.id;
+    const remsCase = await createCase(turalio, ['pharmacist'], subject, {
+      pharmacyRef: 'HealthcareService/' + previous.id
+    });
+    const enrollment = await metRequirementsCollection.create({
+      drugName: turalio.name,
+      requirementName: requirement.name,
+      stakeholderId: reference,
+      completed: false,
+      case_numbers: [remsCase.case_number]
+    });
+    await submitEnrollment(subject, turalio.ndcCode, requirement.resourceId, reference, completing);
+    const stored = await remsCaseCollection.findById(remsCase._id).orFail();
+    const completed = stored.metRequirements.find(
+      item => item.requirementName === requirement.name
+    );
+    assert.equal(completed?.completed, true);
+    assert.equal(completed?.stakeholderId, reference);
+    assert.equal(completed?.pharmacyNpi, npi);
+    assert.equal(String(completed?.metRequirementId), enrollment.id);
+    assert.equal(
+      (await metRequirementsCollection.findById(enrollment._id).orFail()).pharmacyNpi,
+      npi
+    );
+    const denied = await operation('$rems-rda', [
+      forCase(remsCase.case_number),
+      pharmacyInput(previous)
+    ]);
+    assert.deepEqual(reasons(denied), ['pharmacy-not-certified']);
+    assert.equal(denied.identifier, undefined);
+    const allowed = await operation('$rems-rda', [
+      forCase(remsCase.case_number),
+      pharmacyInput(completing)
+    ]);
+    assert.equal(allowed.status, 'success');
+  });
 
   it('leaves no searchable authorization when the case write fails', async () => {
     const remsCase = await createCase();

@@ -110,7 +110,7 @@ If approved, the response contains a GuidanceResponse with an `rda` identifier a
     - Contains Nested GuidanceResponse resources for each ETASU requirement with their status
 - `POST /4_0_0/GuidanceResponse/$rems-rda` - Requests a REMS dispensing authorization (RDA). Include the pharmacy and one of the following.
   - The REMS case number
-  - The medication with an RxNorm code and the patient's first and last name and date of birth
+  - The medication with an RxNorm or NDC coding and the patient's first and last name and date of birth
 - `GET /4_0_0/GuidanceResponse` - Looks up an issued RDA. Pass its number as the `identifier` query parameter, optionally qualified as `system|value`.
 - `/4_0_0/Questionnaire/\<form-name\>/$questionnaire-package` - The endpoint for the FHIR Operation used for retrieving the Questionnaire package for a given form
   - Example: /4_0_0/Questionnaire/TIRFRemsPatientEnrollment/$questionnaire-package

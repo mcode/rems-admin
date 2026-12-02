@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { GuidanceResponse, Patient } from 'fhir/r4';
+import { Coding, GuidanceResponse, Patient } from 'fhir/r4';
 import { isPlainObject } from 'lodash';
 import type { FilterQuery, Types } from 'mongoose';
 import config from '../config';
@@ -14,14 +14,16 @@ import {
 } from '../fhir/models';
 import GuidanceResponseModel from './schemas/resources/GuidanceResponse';
 import { getDispensingRequirementStatuses } from './dispensingRequirements';
-import { normalizePharmacyReference } from './etasu';
-import { getPharmacyNpis } from './pharmacyIdentity';
+import { getPharmacyNpis, matchesPharmacyEnrollment } from './pharmacyIdentity';
 
-export type DispensingMedication = Pick<Medication, 'code' | 'ndcCode' | 'name' | 'requirements'>;
+export type DispensingMedication = Pick<
+  Medication,
+  'code' | 'codeSystem' | 'ndcCode' | 'name' | 'requirements'
+>;
 
 export type DispensingCaseLookup =
   | { case_number: string }
-  | { patient: Patient; medication: DispensingMedication | null };
+  | { patient: Patient; medication: DispensingMedication | null; coding: Coding };
 
 export type RemsCaseSnapshot = Pick<
   RemsCase,
@@ -50,6 +52,7 @@ type DispensingOutcome =
 
 export type MedicationDispensingDecision = DispensingOutcome & {
   remsCase: RemsCaseSnapshot | null;
+  medicationCoding?: Coding;
 };
 
 export class RemsCaseChangedError extends Error {}
@@ -81,6 +84,19 @@ export async function evaluateMedicationDispensingAuthorization(
     : 'medication' in caseLookup
     ? caseLookup.medication
     : null;
+  const ndc = remsCase?.drugNdcCode || medicationRecord?.ndcCode;
+  const medicationCoding =
+    'coding' in caseLookup
+      ? caseLookup.coding
+      : ndc
+      ? { system: 'http://hl7.org/fhir/sid/ndc', code: ndc }
+      : remsCase?.drugCode
+      ? {
+          system: medicationRecord?.codeSystem || 'http://www.nlm.nih.gov/research/umls/rxnorm',
+          code: remsCase.drugCode
+        }
+      : undefined;
+  const decisionFields = { remsCase, medicationCoding };
   const { requirements = [] } = medicationRecord ?? {};
   if (
     !medicationRecord ||
@@ -93,11 +109,11 @@ export async function evaluateMedicationDispensingAuthorization(
         ? 'Medication has invalid dispensing requirements'
         : 'Medication is not configured in this REMS Admin'
     };
-    return { status: 'failure', remsCase, denialReasons: [denialReason] };
+    return { status: 'failure', ...decisionFields, denialReasons: [denialReason] };
   }
 
   if (!remsCase) {
-    if (!requirements.length) return { status: 'success', remsCase };
+    if (!requirements.length) return { status: 'success', ...decisionFields };
     const requiresPatientEnrollment = requirements.some(
       requirement =>
         requirement.requiredToDispense === true && requirement.stakeholderType === 'patient'
@@ -108,13 +124,13 @@ export async function evaluateMedicationDispensingAuthorization(
           code: 'case-invalid',
           diagnosticDetail: 'No REMS case found for this patient and medication'
         };
-    return { status: 'data-required', remsCase, denialReasons: [reason] };
+    return { status: 'data-required', ...decisionFields, denialReasons: [reason] };
   }
 
   if (remsCase.metRequirements != null && !Array.isArray(remsCase.metRequirements)) {
     return {
       status: 'failure',
-      remsCase,
+      ...decisionFields,
       denialReasons: [
         { code: 'program-error', diagnosticDetail: 'REMS case has invalid requirements' }
       ]
@@ -122,7 +138,7 @@ export async function evaluateMedicationDispensingAuthorization(
   }
 
   return {
-    remsCase,
+    ...decisionFields,
     ...evaluateMedicationDispensingRequirements(
       requirements,
       remsCase.metRequirements ?? [],
@@ -146,11 +162,11 @@ function hasValidDispensingFields(requirement: Requirement): boolean {
 
 async function findMedicationRecord(
   remsCase: RemsCaseSnapshot
-): Promise<Pick<Medication, 'requirements'> | null> {
+): Promise<Pick<Medication, 'requirements' | 'codeSystem' | 'ndcCode'> | null> {
   const { drugCode, drugNdcCode, drugName } = remsCase;
   const query = drugNdcCode ? { ndcCode: drugNdcCode } : { code: drugCode, name: drugName };
   // Inspect the stored flags before Mongoose can coerce or drop invalid values.
-  return medicationCollection.findOne(query, 'requirements').lean().exec();
+  return medicationCollection.findOne(query, 'requirements codeSystem ndcCode').lean().exec();
 }
 
 function evaluateMedicationDispensingRequirements(
@@ -159,17 +175,14 @@ function evaluateMedicationDispensingRequirements(
   pharmacy?: PharmacyIdentity
 ): DispensingOutcome {
   const completedEntries = caseRequirements.filter(entry => entry?.completed === true);
-  const pharmacyNpis = new Set(getPharmacyNpis(pharmacy?.pharmacyIdentifiers));
+  const npis = getPharmacyNpis(pharmacy?.pharmacyIdentifiers);
   const requirementStatuses = getDispensingRequirementStatuses(
     requirements,
     completedEntries,
     (requirement, entry) => {
       const stakeholder = requirement.stakeholderType?.toLowerCase();
       if (!pharmacy || (stakeholder !== 'pharmacist' && stakeholder !== 'pharmacy')) return true;
-      return (
-        normalizePharmacyReference(entry.stakeholderId) === pharmacy.pharmacyId ||
-        (!!entry.pharmacyNpi && pharmacyNpis.has(entry.pharmacyNpi))
-      );
+      return matchesPharmacyEnrollment(entry, { reference: pharmacy.pharmacyId, npis });
     }
   );
   const denialGroups = denialRulesInPriorityOrder.map(rule => ({

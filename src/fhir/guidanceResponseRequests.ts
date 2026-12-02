@@ -77,6 +77,7 @@ export async function parseEtasuRequest(resource?: Parameters) {
   let medication: Medication | MedicationRequest | undefined;
   let caseNumberParameter: ParametersParameter | undefined;
   let pharmacyReference: string | undefined;
+  let pharmacyIdentifiers: Identifier[] = [];
   let requestIdentifier: Identifier | undefined;
 
   for (const parameter of parameters) {
@@ -92,6 +93,7 @@ export async function parseEtasuRequest(resource?: Parameters) {
       caseNumberParameter = parameter;
     } else if (parameter?.name === 'pharmacy' && isPharmacyWithId(resource)) {
       pharmacyReference = normalizePharmacyReference(`${resource.resourceType}/${resource.id}`);
+      pharmacyIdentifiers = readPharmacyIdentifiers(resource.identifier, false);
     } else if (parameter?.name === 'requestIdentifier') {
       const identifier = parameter.valueIdentifier;
       if (!invalidRequestIdentifierField(identifier)) requestIdentifier = identifier;
@@ -99,7 +101,7 @@ export async function parseEtasuRequest(resource?: Parameters) {
   }
 
   const caseNumber = readCaseNumber(caseNumberParameter);
-  const requestFields = { patient, pharmacyReference, requestIdentifier };
+  const requestFields = { patient, pharmacyReference, pharmacyIdentifiers, requestIdentifier };
   if (caseNumber) return { caseLookup: { case_number: caseNumber }, ...requestFields };
 
   requireValidInput(
@@ -168,24 +170,28 @@ async function resolvePatientMedication(
     .findOne(medicationQueryForCoding(coding))
     .lean<DispensingMedication | null>()
     .exec();
-  return { patient, medication: configuredMedication };
+  return { patient, medication: configuredMedication, coding };
 }
 
-function readPharmacyIdentifiers(identifiers: unknown = []): Identifier[] {
+function isPharmacyIdentifier(identifier: unknown): identifier is Identifier {
+  return (
+    typeof identifier === 'object' &&
+    identifier !== null &&
+    !Array.isArray(identifier) &&
+    isValidStringField(identifier, 'system') &&
+    isValidStringField(identifier, 'value')
+  );
+}
+
+function readPharmacyIdentifiers(identifiers: unknown = [], strict = true): Identifier[] {
+  if (!strict) return Array.isArray(identifiers) ? identifiers.filter(isPharmacyIdentifier) : [];
   requireValidInput(
     Array.isArray(identifiers),
     "The 'pharmacy' identifier field must be an array",
     'invalid'
   );
   requireValidInput(
-    identifiers.every(
-      identifier =>
-        typeof identifier === 'object' &&
-        identifier !== null &&
-        !Array.isArray(identifier) &&
-        isValidStringField(identifier, 'system') &&
-        isValidStringField(identifier, 'value')
-    ),
+    identifiers.every(isPharmacyIdentifier),
     "The 'pharmacy' identifier array must contain FHIR Identifier objects",
     'invalid'
   );

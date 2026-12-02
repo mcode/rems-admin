@@ -64,15 +64,15 @@ module.exports.remsEtasu = async (args: any, context: any, logger: any) => {
       evaluatedAt: new Date()
     });
   }
-  const { caseLookup, patient, ...responseMetadata } = parsed;
+  const { caseLookup, patient, pharmacyReference, pharmacyIdentifiers, requestIdentifier } = parsed;
   const remsCase = await findMatchingRemsCase(caseLookup);
-  const status = GuidanceResponseUtilities.translateStatus(remsCase?.status);
-  const decision =
-    status === 'success'
-      ? undefined
-      : await evaluateMedicationDispensingAuthorization(caseLookup, remsCase);
+  const pharmacy = pharmacyReference
+    ? { pharmacyId: pharmacyReference, pharmacyIdentifiers }
+    : undefined;
+  const decision = await evaluateMedicationDispensingAuthorization(caseLookup, remsCase, pharmacy);
   return GuidanceResponseUtilities.createEtasuGuidanceResponse(remsCase, patient, decision, {
-    ...responseMetadata,
+    pharmacyReference,
+    requestIdentifier,
     evaluatedAt: new Date()
   });
 };

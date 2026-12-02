@@ -19,21 +19,28 @@ import {
   medicationCollection,
   remsCaseCollection,
   Medication as MongooseMedication,
-  metRequirementsCollection
+  MetRequirements
 } from '../fhir/models';
 
 import axios from 'axios';
 import { ServicePrefetch } from '../rems-cds-hooks/resources/CdsService';
 import { hydrate } from '../rems-cds-hooks/prefetch/PrefetchHydrator';
 import {
+  attachPharmacyEnrollments,
   createNewOrderSignRemsCase,
   createNewRemsCaseFromCDSHook,
   createsCaseAtOrderSign,
   findPatientDrugCase,
   normalizePharmacyReference,
   normalizePractitionerReference,
-  handleStakeholderChangesAndRecordEvent
+  handleStakeholderChangesAndRecordEvent,
+  readCompletedPharmacyEnrollments
 } from '../lib/etasu';
+import {
+  getPharmacyNpis,
+  matchesPharmacyEnrollment,
+  PharmacyIdentity
+} from '../lib/pharmacyIdentity';
 
 type HandleCallback = (
   res: any,
@@ -681,6 +688,12 @@ export const handleCardOrder = async (
     }
   }
 
+  const pharmacyEnrollments =
+    pharmacy && drug ? await readCompletedPharmacyEnrollments(drug, pharmacy, remsCase) : [];
+  if (orderSign && remsCase && drug && pharmacy) {
+    remsCase = await attachPharmacyEnrollments(remsCase, drug, pharmacy, pharmacyEnrollments);
+  }
+
   const patientId = hook.context.patientId?.replace(/^Patient\//, '');
   const suggestionPatient: Patient | undefined =
     patient ?? (patientId ? { resourceType: 'Patient', id: patientId } : undefined);
@@ -693,11 +706,11 @@ export const handleCardOrder = async (
     )
   ).flat();
 
-  const pharmacyCard = await createPharmacyStatusCard(
+  const pharmacyCard = createPharmacyStatusCard(
     pharmacy,
     drug,
     display,
-    remsCase,
+    pharmacy ? pharmacyEnrollments : remsCase?.metRequirements ?? [],
     rules.find(rule => rule.stakeholderType === 'pharmacist'),
     request,
     suggestionPatient
@@ -709,8 +722,7 @@ export const handleCardOrder = async (
   res.json({ cards });
 };
 
-type HookPharmacy = {
-  reference: string;
+type HookPharmacy = PharmacyIdentity & {
   name: string;
   location?: string;
 };
@@ -724,6 +736,7 @@ async function getHookPharmacy(
     return {
       reference: prefetched.id ? `HealthcareService/${prefetched.id}` : '',
       name: prefetched.name || 'Selected pharmacy',
+      npis: getPharmacyNpis(prefetched.identifier),
       location: prefetched.location?.[0]?.display
     };
   }
@@ -731,7 +744,6 @@ async function getHookPharmacy(
   const performer = request.dispenseRequest?.performer;
   const reference = normalizePharmacyReference(performer?.reference);
   if (!/^(HealthcareService|Organization)\/[A-Za-z0-9.-]+$/.test(reference)) return;
-  if (performer?.display) return { reference, name: performer.display };
 
   if (hook.fhirServer && hook.fhirAuthorization?.access_token) {
     try {
@@ -745,7 +757,8 @@ async function getHookPharmacy(
       ) {
         return {
           reference,
-          name: pharmacy.name || 'The selected pharmacy',
+          name: performer?.display || pharmacy.name || 'The selected pharmacy',
+          npis: getPharmacyNpis(pharmacy.identifier),
           location:
             pharmacy.resourceType === 'HealthcareService'
               ? pharmacy.location?.[0]?.display
@@ -757,38 +770,31 @@ async function getHookPharmacy(
     }
   }
 
-  return { reference, name: 'The selected pharmacy' };
+  return { reference, name: performer?.display || 'The selected pharmacy', npis: [] };
 }
 
-const createPharmacyStatusCard = async (
+const createPharmacyStatusCard = (
   pharmacy: HookPharmacy | undefined,
   drug: MongooseMedication | null,
   display: string | undefined,
-  remsCase: RemsCase | null,
+  completed: readonly Partial<MetRequirements>[],
   rule: CardRule | undefined,
   request: MedicationRequest,
   patient: Patient | undefined
-): Promise<Card | undefined> => {
+): Card | undefined => {
   const requirements =
     drug?.requirements.filter(
       requirement => requirement.stakeholderType === 'pharmacist' && requirement.requiredToDispense
     ) ?? [];
 
-  const completed = pharmacy
-    ? pharmacy.reference && drug && requirements.length
-      ? await metRequirementsCollection
-          .find({
-            stakeholderId: pharmacy.reference,
-            drugName: drug.name,
-            requirementName: { $in: requirements.map(requirement => requirement.name) },
-            completed: true
-          })
-          .exec()
-      : []
-    : remsCase?.metRequirements ?? [];
   const unmet = requirements.filter(
     requirement =>
-      !completed.some(entry => entry.completed && entry.requirementName === requirement.name)
+      !completed.some(
+        entry =>
+          entry.completed &&
+          entry.requirementName === requirement.name &&
+          (!pharmacy || matchesPharmacyEnrollment(entry, pharmacy))
+      )
   );
 
   const withForm = (requirement: Requirement) => !!requirement.appContext;
