@@ -305,6 +305,41 @@ export class FhirUtilities {
         ]
       },
       {
+        name: 'Fabhalta',
+        codeSystem: 'http://www.nlm.nih.gov/research/umls/rxnorm',
+        code: '2671075',
+        ndcCode: '0078-1189-20',
+        requirements: [
+          {
+            name: 'Prescriber Enrollment',
+            description: 'Submit the Prescriber Enrollment Form to the REMS Administrator',
+            stakeholderType: 'prescriber',
+            createNewCase: false,
+            resourceId: 'FabhaltaPrescriberEnrollmentForm',
+            requiredToDispense: true,
+            appContext:
+              'questionnaire=' +
+              config.fhirServerConfig.auth.resourceServer +
+              '4_0_0/Questionnaire/FabhaltaPrescriberEnrollmentForm',
+            questionnaire: null
+          },
+          {
+            name: 'Pharmacy Enrollment',
+            description:
+              'Submit the Outpatient or Inpatient Pharmacy Enrollment Form to the REMS Administrator',
+            stakeholderType: 'pharmacist',
+            createNewCase: false,
+            resourceId: 'FabhaltaPharmacyEnrollmentForm',
+            requiredToDispense: true,
+            appContext:
+              'questionnaire=' +
+              config.fhirServerConfig.auth.resourceServer +
+              '4_0_0/Questionnaire/FabhaltaPharmacyEnrollmentForm',
+            questionnaire: null
+          }
+        ]
+      },
+      {
         name: 'Addyi',
         codeSystem: 'http://www.nlm.nih.gov/research/umls/rxnorm',
         code: '1666386',

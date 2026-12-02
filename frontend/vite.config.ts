@@ -15,7 +15,7 @@ export default defineConfig({
     'process.env': process.env
   },
   server: {
-    port: parseInt(process.env.FRONTEND_PORT!),
+    port: parseInt(process.env.FRONTEND_PORT ?? ''),
     open: false,
     host: true,
     allowedHosts: ['.mitre.org', '.elb.us-east-1.amazonaws.com']
