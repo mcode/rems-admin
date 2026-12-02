@@ -308,7 +308,7 @@ export class FhirUtilities {
         name: 'Fabhalta',
         codeSystem: 'http://www.nlm.nih.gov/research/umls/rxnorm',
         code: '2671075',
-        ndcCode: '', // TODO: Fill in the package NDC once confirmed.
+        ndcCode: '0078-1189-20',
         requirements: [
           {
             name: 'Prescriber Enrollment',
