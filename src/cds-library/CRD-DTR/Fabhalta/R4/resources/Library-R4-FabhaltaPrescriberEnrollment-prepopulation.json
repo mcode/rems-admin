@@ -29,13 +29,13 @@
   ],
   "dataRequirement": [
     {
-      "type": "Practitioner"
-    },
-    {
       "type": "PractitionerRole"
     },
     {
       "type": "Organization"
+    },
+    {
+      "type": "Practitioner"
     }
   ],
   "content": [
