@@ -627,7 +627,7 @@ const buildInitiationSuccessResponse = (header: any, request: any, remsCase: any
   return builder.buildObject(response);
 };
 
-const buildRxFillResponse = (header: any, rxFill: any): string => {
+const buildRxFillResponse = (header: any, _rxFill: any): string => {
   const builder = new Builder({ headless: false });
 
   const response = {
