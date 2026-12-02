@@ -7,7 +7,8 @@ import {
   Patient,
   Bundle,
   Medication,
-  BundleEntry
+  BundleEntry,
+  HealthcareService
 } from 'fhir/r4';
 import Card, { Link, Suggestion, Action } from '../cards/Card';
 import { Hook, HookPrefetch, TypedRequestBody } from '../rems-cds-hooks/resources/HookTypes';
@@ -510,7 +511,10 @@ export const handleCardOrder = async (
   orderSign = false
 ): Promise<void> => {
   const patient = resource?.resourceType === 'Patient' ? resource : undefined;
-  const pharmacy = hydratedPrefetch?.pharmacy;
+  const prefetchedPharmacy =
+    hydratedPrefetch?.pharmacy?.resourceType === 'HealthcareService'
+      ? hydratedPrefetch.pharmacy
+      : undefined;
   const request = contextRequest?.resourceType === 'MedicationRequest' ? contextRequest : undefined;
   const coding = request ? await getHookMedicationCoding(request, hydratedPrefetch, hook) : null;
   const errorCard = getErrorCard(hydratedPrefetch, contextRequest, coding);
@@ -521,18 +525,14 @@ export const handleCardOrder = async (
 
   const { code, system, display } = coding;
   const drug = await medicationCollection.findOne({ code, codeSystem: system }).exec();
-  const pharmacyReference = normalizePharmacyReference(
-    pharmacy?.resourceType === 'HealthcareService' && pharmacy.id
-      ? `HealthcareService/${pharmacy.id}`
-      : request.dispenseRequest?.performer?.reference
-  );
+  const pharmacy = await getHookPharmacy(prefetchedPharmacy, request, hook);
+  const pharmacyReference = pharmacy?.reference ?? '';
   const fhirServer = hook.fhirServer ? String(hook.fhirServer) : undefined;
   const orderSignCreatesCase = drug && createsCaseAtOrderSign(drug);
   const practitionerReference = orderSignCreatesCase
     ? normalizePractitionerReference(hook.context.userId)
     : request.requester?.reference || '';
   const medicationRequestReference = `${request.resourceType}/${request.id}`;
-  const prefetchedPharmacyReference = pharmacy?.id ? `HealthcareService/${pharmacy.id}` : '';
 
   let remsCase: RemsCase | null =
     patient && code ? await remsCaseCollection.findOne(getPatientDrugCaseKey(patient, code)) : null;
@@ -543,7 +543,7 @@ export const handleCardOrder = async (
         remsCase,
         drug,
         practitionerReference,
-        orderSignCreatesCase ? pharmacyReference : prefetchedPharmacyReference,
+        pharmacyReference,
         medicationRequestReference,
         fhirServer
       );
@@ -577,7 +577,7 @@ export const handleCardOrder = async (
         patient,
         drug,
         practitionerReference,
-        prefetchedPharmacyReference,
+        prefetchedPharmacy ? pharmacyReference : '',
         `Patient/${patient.id}`,
         medicationRequestReference,
         fhirServer
@@ -600,75 +600,133 @@ export const handleCardOrder = async (
     )
   ).flat();
 
-  if (drug) {
-    const pharmacyCard = await createPharmacyCard(
-      drug,
-      remsCase,
-      pharmacyReference,
-      rules.find(rule => rule.stakeholderType === 'pharmacist'),
-      request,
-      suggestionPatient
-    );
-    if (pharmacyCard) {
-      cards.unshift(pharmacyCard);
-    }
+  const pharmacyCard = await createPharmacyStatusCard(
+    pharmacy,
+    drug,
+    display,
+    remsCase,
+    rules.find(rule => rule.stakeholderType === 'pharmacist'),
+    request,
+    suggestionPatient
+  );
+  if (pharmacyCard) {
+    cards.unshift(pharmacyCard);
   }
 
   res.json({ cards });
 };
 
-const createPharmacyCard = async (
-  drug: MongooseMedication,
+type HookPharmacy = {
+  reference: string;
+  name: string;
+  location?: string;
+};
+
+async function getHookPharmacy(
+  prefetched: HealthcareService | undefined,
+  request: MedicationRequest,
+  hook: Hook
+): Promise<HookPharmacy | undefined> {
+  if (prefetched) {
+    return {
+      reference: prefetched.id ? `HealthcareService/${prefetched.id}` : '',
+      name: prefetched.name || 'Selected pharmacy',
+      location: prefetched.location?.[0]?.display
+    };
+  }
+
+  const performer = request.dispenseRequest?.performer;
+  const reference = normalizePharmacyReference(performer?.reference);
+  if (!/^(HealthcareService|Organization)\/[A-Za-z0-9.-]+$/.test(reference)) return;
+  if (performer?.display) return { reference, name: performer.display };
+
+  if (hook.fhirServer && hook.fhirAuthorization?.access_token) {
+    try {
+      const fhirServer = String(hook.fhirServer).replace(/\/$/, '');
+      const pharmacy: FhirResource = await getFhirResource(reference, {
+        body: { ...hook, fhirServer }
+      });
+      if (
+        pharmacy.resourceType === 'HealthcareService' ||
+        pharmacy.resourceType === 'Organization'
+      ) {
+        return {
+          reference,
+          name: pharmacy.name || 'The selected pharmacy',
+          location:
+            pharmacy.resourceType === 'HealthcareService'
+              ? pharmacy.location?.[0]?.display
+              : undefined
+        };
+      }
+    } catch {
+      console.warn('Failed to read the referenced pharmacy from the hook FHIR server');
+    }
+  }
+
+  return { reference, name: 'The selected pharmacy' };
+}
+
+const createPharmacyStatusCard = async (
+  pharmacy: HookPharmacy | undefined,
+  drug: MongooseMedication | null,
+  display: string | undefined,
   remsCase: RemsCase | null,
-  pharmacyReference: string,
   rule: CardRule | undefined,
   request: MedicationRequest,
   patient: Patient | undefined
 ): Promise<Card | undefined> => {
-  const requirements = drug.requirements.filter(
-    requirement => requirement.stakeholderType === 'pharmacist' && requirement.requiredToDispense
-  );
-  if (!requirements.length) {
-    return undefined;
-  }
+  const requirements =
+    drug?.requirements.filter(
+      requirement => requirement.stakeholderType === 'pharmacist' && requirement.requiredToDispense
+    ) ?? [];
 
-  const completed = remsCase
-    ? remsCase.metRequirements
-    : pharmacyReference
-    ? await metRequirementsCollection.find({
-        stakeholderId: pharmacyReference,
-        drugName: drug.name,
-        requirementName: { $in: requirements.map(requirement => requirement.name) },
-        completed: true
-      })
-    : [];
+  const completed = pharmacy
+    ? pharmacy.reference && drug && requirements.length
+      ? await metRequirementsCollection
+          .find({
+            stakeholderId: pharmacy.reference,
+            drugName: drug.name,
+            requirementName: { $in: requirements.map(requirement => requirement.name) },
+            completed: true
+          })
+          .exec()
+      : []
+    : remsCase?.metRequirements ?? [];
   const unmet = requirements.filter(
     requirement =>
       !completed.some(entry => entry.completed && entry.requirementName === requirement.name)
   );
 
-  if (!unmet.length) {
-    return new Card(`Pharmacy is enrolled in the ${drug.name} REMS`, undefined, source);
-  }
-
   const withForm = (requirement: Requirement) => !!requirement.appContext;
   const links = getSmartLinks(unmet, request, withForm);
-  if (!links.length) {
-    return new Card(
-      `Pharmacy is not yet enrolled in the ${drug.name} REMS`,
-      undefined,
-      source,
-      'warning'
-    );
+  if (!pharmacy && !links.length) return;
+
+  const isCertified = !!(pharmacy && drug && !unmet.length);
+  const drugDisplay = display || 'this medication';
+  let detail = `The dispensing pharmacy is not yet certified for ${drugDisplay} REMS dispensing.`;
+  if (pharmacy) {
+    const name = pharmacy.location ? `${pharmacy.name} (${pharmacy.location})` : pharmacy.name;
+    detail = `${name} **is ${
+      isCertified ? 'certified' : 'not yet certified'
+    }** for ${drugDisplay} REMS dispensing. This medication **${
+      isCertified ? 'can' : 'cannot yet'
+    }** be dispensed at this location.`;
+  }
+  if (links.length) {
+    detail += ' The pharmacy must complete the form below.';
   }
 
   const card = new Card(
-    rule?.summary ?? `${drug.name} REMS Pharmacy Requirements`,
-    rule?.cardDetails ?? CARD_DETAILS,
-    source
+    'Pharmacy Certification Status',
+    detail,
+    source,
+    isCertified ? 'info' : 'warning'
   );
-  card.addLinks([...(rule?.links ?? []), ...links]);
-  card.addSuggestions(getSuggestions(unmet, request, patient, withForm));
+  if (links.length) {
+    card.addLinks([...(rule?.links ?? []), ...links]);
+    card.addSuggestions(getSuggestions(unmet, request, patient, withForm));
+  }
   return card;
 };
 

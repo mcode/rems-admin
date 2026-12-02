@@ -194,10 +194,10 @@ export const createsCaseAtOrderSign = (drug: Medication) =>
   drug.requirements.length > 0 && !drug.requirements.some(requirement => requirement.createNewCase);
 
 export function normalizePharmacyReference(reference = '') {
-  const healthcareService = reference.match(
-    /(?:^|\/)HealthcareService\/([A-Za-z0-9.-]+)(?:\/_history\/[A-Za-z0-9.-]+)?$/
+  const pharmacy = reference.match(
+    /(?:^|\/)(HealthcareService|Organization)\/([A-Za-z0-9.-]+)(?:\/_history\/[A-Za-z0-9.-]+)?$/
   );
-  return healthcareService ? `HealthcareService/${healthcareService[1]}` : reference;
+  return pharmacy ? `${pharmacy[1]}/${pharmacy[2]}` : reference;
 }
 
 export function normalizePractitionerReference(reference = '') {
@@ -1253,9 +1253,7 @@ export const processQuestionnaireResponseSubmission = async (requestBody: Bundle
             ? normalizePractitionerReference(practitionerReference)
             : practitionerReference
           : stakeholder === 'pharmacist'
-          ? orderSignCreatesCase
-            ? normalizePharmacyReference(pharmacistReference)
-            : pharmacistReference
+          ? normalizePharmacyReference(pharmacistReference)
           : patientReference;
 
       // if the requirement is the one submitted continue
