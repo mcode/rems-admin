@@ -29,7 +29,7 @@ import {
   createNewOrderSignRemsCase,
   createNewRemsCaseFromCDSHook,
   createsCaseAtOrderSign,
-  getPatientDrugCaseKey,
+  findPatientDrugCase,
   normalizePharmacyReference,
   normalizePractitionerReference,
   handleStakeholderChangesAndRecordEvent
@@ -295,21 +295,107 @@ export const codeMap: { [key: string]: CardRule[] } = {
     }
   ]
 };
-const RXNORM = 'http://www.nlm.nih.gov/research/umls/rxnorm';
+codeMap['65597-407-20'] = codeMap['2183126'];
+codeMap['99999-407-20'] = [
+  {
+    links: [
+      {
+        label: 'Documentation Requirements',
+        type: 'absolute',
+        url: new URL(
+          'https://www.accessdata.fda.gov/drugsatfda_docs/rems/Turalio_2020_08_04_REMS_Full.pdf'
+        )
+      },
+      {
+        label: 'Medication Guide',
+        type: 'absolute',
+        url: new URL(
+          'https://daiichisankyo.us/prescribing-information-portlet/getPIContent?productName=Turalio_Med&inline=true'
+        )
+      },
+      {
+        label: 'Patient Guide',
+        type: 'absolute',
+        url: new URL(
+          'https://www.accessdata.fda.gov/drugsatfda_docs/rems/Turalio_2020_12_16_Patient_Guide.pdf'
+        )
+      }
+    ],
+    stakeholderType: 'patient',
+    summary: 'Pexidartinib Hydrochloride REMS Patient Requirements',
+    cardDetails: CARD_DETAILS
+  },
+  {
+    links: [
+      {
+        label: 'Documentation Requirements',
+        type: 'absolute',
+        url: new URL(
+          'https://daiichisankyo.us/prescribing-information-portlet/getPIContent?productName=Turalio&inline=true'
+        )
+      },
+      {
+        label: 'Program Overview',
+        type: 'absolute',
+        url: new URL(
+          'https://www.accessdata.fda.gov/drugsatfda_docs/rems/Turalio_2020_12_16_Program_Overview.pdf'
+        )
+      },
+      {
+        label: 'Prescriber Training',
+        type: 'absolute',
+        url: new URL(
+          'https://www.accessdata.fda.gov/drugsatfda_docs/rems/Turalio_2020_12_16_Prescriber_Training.pdf'
+        )
+      }
+    ],
+    stakeholderType: 'prescriber',
+    summary: 'Pexidartinib Hydrochloride REMS Prescriber Requirements',
+    cardDetails: CARD_DETAILS
+  }
+];
 
-export const validCodes: Coding[] = Object.keys(codeMap).map(code => ({ code, system: RXNORM }));
+const RXNORM = 'http://www.nlm.nih.gov/research/umls/rxnorm';
+const NDC = 'http://hl7.org/fhir/sid/ndc';
+
+const isNdcCoding = (coding: Coding) => coding.system?.toLowerCase().endsWith('/ndc');
+const hasCardRules = (code: string) => Object.prototype.hasOwnProperty.call(codeMap, code);
+
+export function medicationQueryForCoding(coding: Coding) {
+  return isNdcCoding(coding)
+    ? { ndcCode: coding.code }
+    : { code: coding.code, codeSystem: coding.system };
+}
+
+const getCardRules = (selectedCode: string | undefined, drug: MongooseMedication | null) =>
+  codeMap[selectedCode ?? ''] ?? codeMap[drug?.code ?? ''] ?? codeMap[drug?.ndcCode ?? ''] ?? [];
+
+export const validCodes: Coding[] = Object.keys(codeMap).map(code => ({
+  code,
+  system: /^\d+-\d+-\d+$/.test(code) ? NDC : RXNORM
+}));
 const source = {
   label: config.server.name,
   url: new URL('https://github.com/mcode/rems-admin')
 };
 
-export function selectMedicationCoding(codings: Coding[] = []): Coding | null {
+export async function selectMedicationCoding(codings: Coding[] = []): Promise<Coding | null> {
+  const ndcCodings = codings.filter(isNdcCoding);
   const rxNormCodings = codings.filter(coding => coding.system === RXNORM);
+  const uncataloguedNdcs = ndcCodings.flatMap(({ code }) =>
+    code && !hasCardRules(code) ? [code] : []
+  );
+  const configured = uncataloguedNdcs.length
+    ? await medicationCollection.find({ ndcCode: { $in: uncataloguedNdcs } }, { ndcCode: 1 }).lean()
+    : [];
+
   return (
-    rxNormCodings.find(
-      coding => coding.code && Object.prototype.hasOwnProperty.call(codeMap, coding.code)
+    ndcCodings.find(
+      ({ code }) => code && (hasCardRules(code) || configured.some(drug => drug.ndcCode === code))
     ) ??
+    rxNormCodings.find(({ code }) => code && hasCardRules(code)) ??
     rxNormCodings[0] ??
+    ndcCodings[0] ??
     codings[0] ??
     null
   );
@@ -342,10 +428,10 @@ function findMedicationInEntries(entries: BundleEntry[] | undefined, reference: 
   )?.resource as Medication | undefined;
 }
 
-export function getDrugCodeFromMedicationRequest(
+export async function getDrugCodeFromMedicationRequest(
   resource: FhirResource | undefined,
   entries?: BundleEntry[]
-): Coding | null {
+): Promise<Coding | null> {
   if (resource?.resourceType !== 'MedicationRequest') {
     return null;
   }
@@ -491,13 +577,6 @@ const getErrorCard = (
     return buildErrorCard('MedicationRequest does not contain a code');
   }
 
-  const shouldReturnCard = validCodes.some(e => {
-    return e.code === medicationCode.code && e.system === medicationCode.system;
-  });
-  if (!shouldReturnCard) {
-    return buildErrorCard('Unsupported code');
-  }
-
   return null;
 };
 
@@ -524,7 +603,14 @@ export const handleCardOrder = async (
   }
 
   const { code, system, display } = coding;
-  const drug = await medicationCollection.findOne({ code, codeSystem: system }).exec();
+  const drug = await medicationCollection.findOne(medicationQueryForCoding(coding)).exec();
+  if (
+    !drug &&
+    !validCodes.some(candidate => candidate.code === code && candidate.system === system)
+  ) {
+    res.json(buildErrorCard('Unsupported code'));
+    return;
+  }
   const pharmacy = await getHookPharmacy(prefetchedPharmacy, request, hook);
   const pharmacyReference = pharmacy?.reference ?? '';
   const fhirServer = hook.fhirServer ? String(hook.fhirServer) : undefined;
@@ -534,8 +620,7 @@ export const handleCardOrder = async (
     : request.requester?.reference || '';
   const medicationRequestReference = `${request.resourceType}/${request.id}`;
 
-  let remsCase: RemsCase | null =
-    patient && code ? await remsCaseCollection.findOne(getPatientDrugCaseKey(patient, code)) : null;
+  let remsCase: RemsCase | null = patient && drug ? await findPatientDrugCase(patient, drug) : null;
 
   if (remsCase && drug && (orderSignCreatesCase ? orderSign : fhirServer)) {
     try {
@@ -591,7 +676,7 @@ export const handleCardOrder = async (
   const patientId = hook.context.patientId?.replace(/^Patient\//, '');
   const suggestionPatient: Patient | undefined =
     patient ?? (patientId ? { resourceType: 'Patient', id: patientId } : undefined);
-  const rules = codeMap[code] ?? [];
+  const rules = getCardRules(code, drug);
   const cards = (
     await Promise.all(
       rules
@@ -956,54 +1041,48 @@ const processMedicationRequests = (
   };
 };
 
-const getSummary = (drugCode: string, drugName: string): string => {
-  const codeRule = codeMap[drugCode];
-  const rule = codeRule.find(rule => rule.stakeholderType === 'patient');
-  const summary = rule?.summary || drugName || 'Rems';
-  return summary;
-};
-
-const containsMatchingMedicationRequest =
-  (drugCode: string) =>
-  (entry: BundleEntry): boolean => {
-    if (entry.resource?.resourceType === 'MedicationRequest') {
-      const medReq: MedicationRequest = entry.resource;
-      const medicationCode = getDrugCodeFromMedicationRequest(medReq);
-      return drugCode === medicationCode?.code;
-    }
-    return false;
-  };
-
 const getCardOrEmptyArrayFromCases =
   (entries: BundleEntry[] | undefined) =>
-  async ({ drugCode, drugName, metRequirements, status }: RemsCase): Promise<Card | never[]> => {
-    // find the drug in the medicationCollection that matches the REMS case to get the smart links
+  async ({
+    drugCode,
+    drugNdcCode,
+    drugName,
+    metRequirements,
+    status
+  }: RemsCase): Promise<Card | never[]> => {
     const drug = await medicationCollection
-      .findOne({
-        code: drugCode,
-        name: drugName
-      })
+      .findOne(drugNdcCode ? { ndcCode: drugNdcCode } : { code: drugCode, name: drugName })
       .exec();
+    if (!drug) return [];
 
-    // get the rule summary from the codemap
-    const summary = getSummary(drugCode, drugName);
-
-    // create the card
-    const card = new Card(summary, CARD_DETAILS, source, 'info');
-
-    // find the matching MedicationRequest for the context
-    const request = (entries || []).find(containsMatchingMedicationRequest(drugCode))?.resource;
-
-    // if no valid request or not a MedicationRequest found skip this REMS case
-    if (!request || (request && request.resourceType !== 'MedicationRequest')) {
-      return [];
+    // Resolve the order's product before matching it to a case. Turalio and generic
+    // pexidartinib share an RxNorm code, so matching by that code alone is ambiguous.
+    let request: MedicationRequest | undefined;
+    let selectedCode: string | undefined;
+    for (const entry of entries ?? []) {
+      if (entry.resource?.resourceType !== 'MedicationRequest') continue;
+      const coding = await getDrugCodeFromMedicationRequest(entry.resource, entries);
+      if (!coding?.code) continue;
+      const orderedDrug = await medicationCollection
+        .findOne(medicationQueryForCoding(coding))
+        .exec();
+      if (
+        orderedDrug &&
+        (drug.ndcCode
+          ? orderedDrug.ndcCode === drug.ndcCode
+          : orderedDrug.code === drug.code && orderedDrug.name === drug.name)
+      ) {
+        request = entry.resource;
+        selectedCode = coding.code;
+        break;
+      }
     }
 
-    // grab absolute links relevant to the patient
-    const codeRule = codeMap[drugCode];
-    const rule = codeRule.find(rule => rule.stakeholderType === 'patient');
-    const absoluteLinks = rule?.links || [];
-    card.addLinks(absoluteLinks);
+    if (!request) return [];
+
+    const rule = getCardRules(selectedCode, drug).find(rule => rule.stakeholderType === 'patient');
+    const card = new Card(rule?.summary || drugName || 'Rems', CARD_DETAILS, source, 'info');
+    card.addLinks(rule?.links ?? []);
 
     // find all of the matching patient forms
     const requirements =

@@ -3,9 +3,22 @@ import { remsCaseCollection, medicationCollection, RemsCase } from '../fhir/mode
 import container from '../lib/winston';
 import { Builder } from 'xml2js';
 import { sendCommunicationToEHR } from '../lib/communication';
+import { findPatientDrugCase } from '../lib/etasu';
 
 const router = Router();
 const logger = container.get('application');
+
+const getMedicationNdcCode = (medication: any): string | undefined => {
+  const drugCoded =
+    medication?.product?.drugcoded ||
+    medication?.drugcoded ||
+    medication?.Product?.DrugCoded ||
+    medication?.DrugCoded;
+
+  return (
+    drugCoded?.ndc || drugCoded?.NDC || drugCoded?.productcode?.code || drugCoded?.ProductCode?.Code
+  );
+};
 
 router.post('/', async (req: Request, res: Response) => {
   try {
@@ -217,7 +230,7 @@ const handleRemsInitiation = async (message: any, res: Response) => {
     const patient = initRequest.patient?.humanpatient;
     const medicationPrescribed = initRequest.medicationprescribed;
     const drugCoded = medicationPrescribed?.product?.drugcoded ?? medicationPrescribed?.drugcoded;
-    const drugNdcCode = drugCoded?.ndc || drugCoded?.productcode?.code;
+    const drugNdcCode = getMedicationNdcCode(medicationPrescribed);
     const rxNormCode = drugCoded?.drugdbcode?.code;
     const patientKey = {
       patientFirstName: patient?.names?.name?.firstname,
@@ -231,7 +244,16 @@ const handleRemsInitiation = async (message: any, res: Response) => {
       : null;
     const medication = await findMedication(drugNdcCode, remsCase?.drugCode ?? rxNormCode);
     if (!remsCase && medication) {
-      remsCase = await remsCaseCollection.findOne({ ...patientKey, drugCode: medication.code });
+      remsCase = await findPatientDrugCase(
+        {
+          resourceType: 'Patient',
+          name: [
+            { given: [patientKey.patientFirstName ?? ''], family: patientKey.patientLastName }
+          ],
+          birthDate: patientKey.patientDOB
+        },
+        medication
+      );
     }
 
     if (!remsCase) {
@@ -325,7 +347,7 @@ const handleRxFill = async (message: any, res: Response) => {
       logger.error(`Available RxFill fields: ${JSON.stringify(Object.keys(rxFill))}`);
     }
 
-    const drugNdcCode = medicationDispensed?.drugcoded?.productcode?.code;
+    const drugNdcCode = getMedicationNdcCode(medicationDispensed);
 
     const patientInfo = {
       firstName: patient?.name?.firstname || patient?.names?.name?.firstname,
