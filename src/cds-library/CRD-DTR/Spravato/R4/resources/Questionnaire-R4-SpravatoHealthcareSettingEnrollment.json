@@ -1077,6 +1077,21 @@
       "type": "display"
     },
     {
+      "linkId": "additional-settings",
+      "text": "Enroll additional healthcare settings",
+      "type": "boolean",
+      "enableWhen": [
+        {
+          "question": "1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Outpatient",
+            "display": "Outpatient"
+          }
+        }
+      ]
+    },
+    {
       "linkId": "8",
       "text": "Additional Healthcare Settings",
       "type": "group",
@@ -1089,6 +1104,11 @@
             "code": "Outpatient",
             "display": "Outpatient"
           }
+        },
+        {
+          "question": "additional-settings",
+          "operator": "=",
+          "answerBoolean": true
         }
       ],
       "item": [
@@ -1301,7 +1321,8 @@
             }
           ]
         }
-      ]
+      ],
+      "enableBehavior": "all"
     }
   ]
 }
