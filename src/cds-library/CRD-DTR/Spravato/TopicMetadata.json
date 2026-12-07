@@ -1,0 +1,17 @@
+{
+  "topic": "Spravato",
+  "payers": [
+    "cms"
+  ],
+  "mappings": [
+    {
+      "codeSystem": "rxnorm",
+      "codes": [
+        "2119387"
+      ]
+    }
+  ],
+  "fhirVersions": [
+    "R4"
+  ]
+}

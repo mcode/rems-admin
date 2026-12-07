@@ -1,8 +1,9 @@
 import type { Identifier } from 'fhir/r4';
 
-// Only Fabhalta requests an NPI on the enrollment form. Other drugs use the pharmacy resource.
-export const FABHALTA_PHARMACY_ENROLLMENT_FORM = 'FabhaltaPharmacyEnrollmentForm';
-export const FABHALTA_PHARMACY_NPI_ITEM = '1.3.7';
+export const pharmacyNpiItems = new Map([
+  ['FabhaltaPharmacyEnrollmentForm', '1.3.7'],
+  ['SpravatoPharmacyEnrollmentForm', '1.3.7']
+]);
 
 export interface PharmacyIdentity {
   reference: string;

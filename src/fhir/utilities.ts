@@ -70,11 +70,11 @@ export class FhirUtilities {
     }
   }
 
-  static async loadResources(resourcePath: string) {
+  static async loadResources(resourcePath: string, topic = '*') {
     console.log('Loading FHIR Resources from: ' + resourcePath);
     // this assumes the cds-library directory structure of
     // libraries ->  <lib name> -> R4 -> resources -> * json resources
-    const files = glob.sync(`${resourcePath}/*/R4/resources/*.json`);
+    const files = glob.sync(`${resourcePath}/${topic}/R4/resources/*.json`);
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       const jsonString = fs.readFileSync(file, 'utf8');
@@ -410,6 +410,67 @@ export class FhirUtilities {
         ]
       },
       {
+        name: 'Spravato',
+        codeSystem: 'http://www.nlm.nih.gov/research/umls/rxnorm',
+        code: '2119387',
+        ndcCode: '50458-028-00',
+        deferCaseUntilEnrollment: true,
+        requirements: [
+          {
+            name: 'Patient Enrollment',
+            description: 'Submit the Patient Enrollment Form to the REMS Administrator',
+            stakeholderType: 'patient',
+            createNewCase: true,
+            resourceId: 'SpravatoPatientEnrollmentForm',
+            requiredToDispense: true,
+            appContext:
+              'questionnaire=' +
+              config.fhirServerConfig.auth.resourceServer +
+              '4_0_0/Questionnaire/SpravatoPatientEnrollmentForm',
+            questionnaire: null
+          },
+          {
+            name: 'Healthcare Setting Enrollment',
+            description: 'Submit the Healthcare Setting Enrollment Form to the REMS Administrator',
+            stakeholderType: 'prescriber',
+            createNewCase: false,
+            resourceId: 'SpravatoHealthcareSettingEnrollmentForm',
+            requiredToDispense: true,
+            appContext:
+              'questionnaire=' +
+              config.fhirServerConfig.auth.resourceServer +
+              '4_0_0/Questionnaire/SpravatoHealthcareSettingEnrollmentForm',
+            questionnaire: null
+          },
+          {
+            name: 'Pharmacy Enrollment',
+            description: 'Submit the Pharmacy Enrollment Form to the REMS Administrator',
+            stakeholderType: 'pharmacist',
+            createNewCase: false,
+            resourceId: 'SpravatoPharmacyEnrollmentForm',
+            requiredToDispense: true,
+            appContext:
+              'questionnaire=' +
+              config.fhirServerConfig.auth.resourceServer +
+              '4_0_0/Questionnaire/SpravatoPharmacyEnrollmentForm',
+            questionnaire: null
+          },
+          {
+            name: 'Patient Monitoring',
+            description: 'Submit the Patient Monitoring Form to the REMS Administrator',
+            stakeholderType: 'patient',
+            createNewCase: false,
+            resourceId: 'SpravatoPatientMonitoringForm',
+            requiredToDispense: false,
+            appContext:
+              'questionnaire=' +
+              config.fhirServerConfig.auth.resourceServer +
+              '4_0_0/Questionnaire/SpravatoPatientMonitoringForm',
+            questionnaire: null
+          }
+        ]
+      },
+      {
         name: 'Addyi',
         codeSystem: 'http://www.nlm.nih.gov/research/umls/rxnorm',
         code: '1666386',
@@ -483,5 +544,36 @@ export class FhirUtilities {
         }
       }))
     );
+
+    const mockPharmacy = {
+      requirementName: 'Pharmacy Enrollment',
+      stakeholderId: 'HealthcareService/pharm0111'
+    };
+    const mockDrugs = ['Fabhalta', 'Spravato'];
+    if (config.database.mockPharmacyEnrollment) {
+      await metRequirementsCollection.bulkWrite(
+        mockDrugs.map(drugName => ({
+          updateOne: {
+            filter: { ...mockPharmacy, drugName },
+            update: {
+              $setOnInsert: {
+                pharmacyNpi: '1837247346',
+                completed: true,
+                completedQuestionnaire: null,
+                case_numbers: []
+              }
+            },
+            upsert: true
+          }
+        }))
+      );
+    } else {
+      await metRequirementsCollection.deleteMany({
+        ...mockPharmacy,
+        drugName: { $in: mockDrugs },
+        completedQuestionnaire: { $type: 'null' },
+        pharmacyNpi: '1837247346'
+      });
+    }
   }
 }

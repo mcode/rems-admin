@@ -1,0 +1,701 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "SpravatoPatientEnrollmentForm",
+  "name": "SpravatoPatientEnrollmentForm",
+  "title": "Spravato REMS Patient Enrollment Form",
+  "status": "draft",
+  "subjectType": [
+    "Patient"
+  ],
+  "date": "2026-06-24",
+  "publisher": "REMS Prototype",
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/StructureDefinition/cqf-library",
+      "valueCanonical": "http://hl7.org/fhir/us/davinci-dtr/Library/SpravatoPatientEnrollment-prepopulation"
+    }
+  ],
+  "item": [
+    {
+      "linkId": "intro",
+      "text": "For outpatient medical offices and clinics. Use the inpatient process for hospital emergency departments.",
+      "type": "display"
+    },
+    {
+      "linkId": "1",
+      "text": "Healthcare Setting Information",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "1.1",
+          "text": "Healthcare Setting Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".SettingName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.2",
+          "text": "Healthcare Setting DEA License Number",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".SettingDEA"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.3",
+          "text": "Address Line 1",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".SettingAddressLine1"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.4",
+          "text": "Address Line 2",
+          "type": "string",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".SettingAddressLine2"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.5",
+          "text": "City",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".SettingCity"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.6",
+          "text": "State",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".SettingState"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.7",
+          "text": "ZIP",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".SettingZip"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.8",
+          "text": "Phone",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".SettingPhone"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.9",
+          "text": "Fax",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".SettingFax"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "2",
+      "text": "Prescriber Information",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "2.1",
+          "text": "First Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".PrescriberFirstName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.2",
+          "text": "Last Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".PrescriberLastName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.3",
+          "text": "Prescriber DEA License Number",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".PrescriberDEA"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.4",
+          "text": "Credentials",
+          "type": "choice",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".PrescriberCredentials"
+              }
+            }
+          ],
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Physician",
+                "display": "Physician"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Physician Assistant",
+                "display": "Physician Assistant"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Nurse",
+                "display": "Nurse"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Pharmacist",
+                "display": "Pharmacist"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Other",
+                "display": "Other"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.5",
+          "text": "Specialty",
+          "type": "choice",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".PrescriberSpecialty"
+              }
+            }
+          ],
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Psychiatry",
+                "display": "Psychiatry"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Internal Medicine",
+                "display": "Internal Medicine"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Family Practice",
+                "display": "Family Practice"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Other",
+                "display": "Other"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.6",
+          "text": "Phone",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".PrescriberPhone"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.7",
+          "text": "Fax",
+          "type": "string",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".PrescriberFax"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.8",
+          "text": "Email",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".PrescriberEmail"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "3",
+      "text": "Prescriber Signature",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "3.2",
+          "text": "Prescriber Signature",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "3.3",
+          "text": "Date",
+          "type": "date",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".SignatureDate"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "4",
+      "text": "Referring Healthcare Provider (if different from prescriber)",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "4.1",
+          "text": "First Name",
+          "type": "string"
+        },
+        {
+          "linkId": "4.2",
+          "text": "Last Name",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "linkId": "5",
+      "text": "Relevant Clinical Information",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "5.1",
+          "text": "Pre-existing Medical and Psychiatric Conditions",
+          "type": "text",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".PreExistingConditions"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "5.2",
+          "text": "Concomitant Medications",
+          "type": "text",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".ConcomitantMedications"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "6",
+      "text": "Patient Information",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "6.1",
+          "text": "First Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".FirstName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.2",
+          "text": "Middle Initial",
+          "type": "string",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".MiddleInitial"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.3",
+          "text": "Last Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".LastName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.4",
+          "text": "Birthdate",
+          "type": "date",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".Birthdate"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.5",
+          "text": "Sex",
+          "type": "choice",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".Sex"
+              }
+            }
+          ],
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Male",
+                "display": "Male"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Female",
+                "display": "Female"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Other",
+                "display": "Other"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.6",
+          "text": "Email (required for online enrollment)",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".Email"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.7",
+          "text": "Phone Number",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".Phone"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.8",
+          "text": "Address Line 1",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".AddressLine1"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.9",
+          "text": "Address Line 2",
+          "type": "string",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".AddressLine2"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.10",
+          "text": "City",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".City"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.11",
+          "text": "State",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".State"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.12",
+          "text": "ZIP",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".Zip"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "7",
+      "text": "Patient Agreement",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "7.1",
+          "text": "Before treatment and before each dose, my healthcare provider will explain the risks of sedation, dissociation and respiratory depression, the need for monitoring, and how to arrange safe transport and avoid hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "7.2",
+          "text": "If I receive outpatient treatment, I will enroll with my healthcare provider. The certified setting will monitor me during and for at least two hours after each dose for these risks and other changes in vital signs.",
+          "type": "display"
+        },
+        {
+          "linkId": "7.3",
+          "text": "I give Janssen Pharmaceuticals, Inc. and its agents permission to use and share my health information to enroll me, administer the REMS, coordinate dispensing and disclose information to FDA as needed. The program stores the information in a secure, confidential database. Janssen or its agents may contact me or my prescriber to administer the program.",
+          "type": "display"
+        }
+      ]
+    },
+    {
+      "linkId": "8",
+      "text": "Patient Signature",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "8.1",
+          "text": "Name (please print)",
+          "type": "string",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".PrintedName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "8.2",
+          "text": "Patient Signature",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "8.3",
+          "text": "Date",
+          "type": "date",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientEnrollmentPrepopulation\".SignatureDate"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

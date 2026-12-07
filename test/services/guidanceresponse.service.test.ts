@@ -13,7 +13,8 @@ import type {
   Organization,
   Parameters,
   ParametersParameter,
-  Patient
+  Patient,
+  QuestionnaireItem
 } from 'fhir/r4';
 import type { Card } from '../../src/rems-cds-hooks/resources/HookTypes';
 import config from '../../src/config';
@@ -33,6 +34,8 @@ import {
   saveMedicationDispensingDecision
 } from '../../src/lib/dispensingAuthorization';
 import fixture from '../fixtures/rems-rda.json';
+import QuestionnaireModel from '../../src/lib/schemas/resources/Questionnaire';
+import LibraryModel from '../../src/lib/schemas/resources/Library';
 
 const patient = fixture.patient as Patient;
 const pharmacy = fixture.pharmacy as HealthcareService;
@@ -200,7 +203,8 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
   async function orderSignCards(
     subject: Patient,
     ndc: string,
-    selectedPharmacy?: HealthcareService
+    selectedPharmacy?: HealthcareService,
+    fhirServer?: string
   ) {
     const result = await fetch(new URL('/cds-services/rems-order-sign', base), {
       method: 'POST',
@@ -208,6 +212,7 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
       body: JSON.stringify({
         hook: 'order-sign',
         hookInstance: randomUUID(),
+        fhirServer,
         context: {
           patientId: subject.id,
           userId: 'Practitioner/rda-test',
@@ -238,11 +243,13 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
     reference?: string,
     pharmacyResource?: Organization | HealthcareService,
     answerNpi?: string,
-    stakeholder: 'pharmacy' | 'prescriber' = 'pharmacy'
+    stakeholder: 'pharmacy' | 'prescriber' = 'pharmacy',
+    additionalParameters: ParametersParameter[] = []
   ) {
     const parameters: ParametersParameter[] = [
       { name: 'prescription', valueReference: { reference: 'MedicationRequest/rda-order' } },
-      { name: 'source-patient', valueReference: { reference: 'Patient/' + subject.id } }
+      { name: 'source-patient', valueReference: { reference: 'Patient/' + subject.id } },
+      ...additionalParameters
     ];
     if (reference) parameters.push({ name: stakeholder, valueReference: { reference } });
     const parts: Bundle['entry'] = [
@@ -264,7 +271,15 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
           status: 'completed',
           ...(answerNpi && {
             item: [
-              { linkId: '1', item: [{ linkId: '1.3.7', answer: [{ valueString: answerNpi }] }] }
+              {
+                linkId: '1',
+                item: [
+                  {
+                    linkId: '1.3',
+                    item: [{ linkId: '1.3.7', answer: [{ valueString: answerNpi }] }]
+                  }
+                ]
+              }
             ]
           })
         }
@@ -286,6 +301,228 @@ describe('GuidanceResponse REMS operations over HTTP', function () {
     assert.equal(result.status, 200);
     return (await result.json()) as Bundle;
   }
+
+  const spravatoNdc = '50458002800';
+  const enrollmentForms = [
+    'Patient Enrollment Form',
+    'Healthcare Setting Enrollment Form',
+    'Pharmacy Enrollment Form'
+  ];
+  const smartLabels = (cards: Card[]) =>
+    cards.flatMap(card =>
+      (card.links ?? []).filter(link => link.type === 'smart').map(link => link.label)
+    );
+
+  it('loads each Spravato questionnaire and resolves its initial expressions in the ELM', async () => {
+    await FhirUtilities.loadResources(config.general.resourcePath, 'Spravato');
+    const drug = await medicationCollection.findOne({ name: 'Spravato' }).orFail();
+    assert.equal(drug.requirements.length, 4);
+    for (const requirement of drug.requirements) {
+      const questionnaire = await QuestionnaireModel.findOne({ id: requirement.resourceId })
+        .lean()
+        .orFail();
+      const url = questionnaire.extension?.find(ext =>
+        ext.url.endsWith('/cqf-library')
+      )?.valueCanonical;
+      assert.ok(url);
+      const library = await LibraryModel.findOne({ url }).lean().orFail();
+      const content = library.content?.find(
+        attachment => attachment.contentType === 'application/elm+json'
+      );
+      assert.ok(content?.data);
+      const elm = JSON.parse(Buffer.from(content.data, 'base64').toString()).library;
+      const names = new Set(
+        elm.statements.def.map((definition: { name: string }) => definition.name)
+      );
+      const checkItems = (items: QuestionnaireItem[] = []) => {
+        for (const item of items) {
+          const expression = item.extension?.find(ext =>
+            ext.url.endsWith('/sdc-questionnaire-initialExpression')
+          )?.valueExpression?.expression;
+          if (expression) {
+            const [libraryId, define] = expression.split('.');
+            assert.equal(libraryId, JSON.stringify(elm.identifier.id));
+            assert.ok(names.has(define), expression);
+          }
+          checkItems(item.item);
+        }
+      };
+      checkItems(questionnaire.item);
+    }
+  });
+
+  it('authorizes Spravato after three enrollments and exposes monitoring only after approval', async () => {
+    const subject = {
+      ...patient,
+      id: 'spravato-pilot',
+      name: [{ given: ['Spravato'], family: randomUUID() }]
+    };
+    const pharmacyRef = 'HealthcareService/' + pharmacy.id;
+    const prescriberRef = 'Practitioner/rda-test';
+    const cvs: Organization = {
+      resourceType: 'Organization',
+      id: 'spravato-cvs',
+      identifier: [{ system: 'http://hl7.org/fhir/sid/us-npi', value: '1837247346' }]
+    };
+    const lookup = [
+      ...forPatient(medicationInput(spravatoNdc, ndcSystem), subject),
+      pharmacyInput(cvs)
+    ];
+    const cards = () =>
+      orderSignCards(subject, spravatoNdc, pharmacy, 'http://ehr.example.test/fhir');
+    try {
+      assert.deepEqual(smartLabels(await cards()).sort(), [...enrollmentForms].sort());
+      assert.equal(
+        await remsCaseCollection.countDocuments({
+          drugName: 'Spravato',
+          patientLastName: subject.name[0].family
+        }),
+        0
+      );
+      const before = await operation('$rems-rda', lookup);
+      assert.equal(before.status, 'data-required');
+      assert.deepEqual(reasons(before), ['patient-not-enrolled']);
+      await submitEnrollment(
+        subject,
+        spravatoNdc,
+        'SpravatoPatientEnrollmentForm',
+        pharmacyRef,
+        pharmacy,
+        undefined,
+        'pharmacy',
+        [{ name: 'prescriber', valueReference: { reference: prescriberRef } }]
+      );
+      const pending = await remsCaseCollection
+        .findOne({ drugName: 'Spravato', patientLastName: subject.name[0].family })
+        .orFail();
+      trackedCases.push(pending.case_number);
+      assert.equal(pending.status, 'Pending');
+      assert.deepEqual(reasons(await operation('$rems-rda', lookup))?.sort(), [
+        'pharmacy-not-certified',
+        'prescriber-not-certified'
+      ]);
+      assert.ok(!smartLabels(await cards()).includes('Patient Monitoring Form'));
+      await submitEnrollment(
+        subject,
+        spravatoNdc,
+        'SpravatoHealthcareSettingEnrollmentForm',
+        prescriberRef,
+        undefined,
+        undefined,
+        'prescriber'
+      );
+      assert.deepEqual(reasons(await operation('$rems-rda', lookup)), ['pharmacy-not-certified']);
+      await submitEnrollment(
+        subject,
+        spravatoNdc,
+        'SpravatoPharmacyEnrollmentForm',
+        pharmacyRef,
+        pharmacy,
+        '1837247346'
+      );
+      const record = await metRequirementsCollection
+        .findOne({
+          drugName: 'Spravato',
+          requirementName: 'Pharmacy Enrollment',
+          stakeholderId: pharmacyRef
+        })
+        .orFail();
+      assert.equal(record.pharmacyNpi, '1837247346');
+      assert.equal((await remsCaseCollection.findById(pending._id).orFail()).status, 'Approved');
+      assert.deepEqual(smartLabels(await cards()), ['Patient Monitoring Form']);
+      const approved = await operation('$rems-rda', lookup);
+      assert.equal(approved.status, 'success');
+      assert.ok(approved.identifier?.[0]?.value);
+      const period = outputParameter(approved, 'authorizationPeriod')?.valuePeriod;
+      assert.ok(period?.start && period.end);
+      assert.equal(Date.parse(period.end) - Date.parse(period.start), 7 * 86_400_000);
+      assert.equal(
+        (
+          await operation('$rems-rda', [
+            ...forPatient(medicationInput('50458-028-00', ndcSystem), subject),
+            pharmacyInput(cvs)
+          ])
+        ).status,
+        'success'
+      );
+
+      const response = await fetch(new URL('/ncpdp/script', base), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/xml' },
+        body: `<Message><Header/><Body><REMSInitiationRequest>
+          <Patient><HumanPatient><Names><Name><FirstName>Spravato</FirstName><LastName>${subject.name[0].family}</LastName></Name></Names>
+          <DateOfBirth><Date>${subject.birthDate}</Date></DateOfBirth></HumanPatient></Patient>
+          <MedicationPrescribed><DrugCoded><NDC>${spravatoNdc}</NDC></DrugCoded></MedicationPrescribed>
+        </REMSInitiationRequest></Body></Message>`
+      });
+      assert.equal(response.status, 200);
+      assert.match(await response.text(), /<REMSPatientID>.+<\/REMSPatientID>/);
+    } finally {
+      await metRequirementsCollection.deleteMany({ drugName: 'Spravato' });
+    }
+  });
+
+  it('seeds and removes test pharmacy enrollment while preserving a submitted form', async () => {
+    const sandbox = sinon.createSandbox();
+    const testPharmacy = {
+      ...pharmacy,
+      id: 'pharm0111',
+      identifier: [{ system: 'http://hl7.org/fhir/sid/us-npi', value: '1837247346' }]
+    };
+    const filter = {
+      stakeholderId: 'HealthcareService/pharm0111',
+      requirementName: 'Pharmacy Enrollment',
+      drugName: { $in: ['Fabhalta', 'Spravato'] }
+    };
+    const subject = {
+      ...patient,
+      id: 'spravato-mock',
+      name: [{ given: ['Mock'], family: randomUUID() }]
+    };
+    const cards = (ndc: string) => orderSignCards(subject, ndc, testPharmacy);
+    try {
+      sandbox.stub(config.database, 'mockPharmacyEnrollment').get(() => true);
+      await FhirUtilities.populateDB();
+      assert.equal(await metRequirementsCollection.countDocuments(filter), 2);
+      for (const ndc of [spravatoNdc, fabhalta.ndcCode]) {
+        assert.ok(!smartLabels(await cards(ndc)).includes('Pharmacy Enrollment Form'));
+      }
+      const mockCase = await remsCaseCollection
+        .findOne({ drugName: 'Fabhalta', patientLastName: subject.name[0].family })
+        .orFail();
+      trackedCases.push(mockCase.case_number);
+      const etasuResult = await operation('$rems-etasu', [
+        forCase(mockCase.case_number),
+        pharmacyInput(testPharmacy)
+      ]);
+      assert.ok(!reasons(etasuResult)?.includes('pharmacy-not-certified'));
+      await submitEnrollment(
+        subject,
+        spravatoNdc,
+        'SpravatoPharmacyEnrollmentForm',
+        filter.stakeholderId,
+        testPharmacy,
+        '1837247346'
+      );
+      await FhirUtilities.populateDB();
+      const completed = await metRequirementsCollection
+        .findOne({ ...filter, drugName: 'Spravato' })
+        .orFail();
+      assert.ok(completed.completedQuestionnaire);
+      assert.equal(completed.pharmacyNpi, '1837247346');
+      sandbox.restore();
+      sandbox.stub(config.database, 'mockPharmacyEnrollment').get(() => false);
+      await FhirUtilities.populateDB();
+      assert.equal(await metRequirementsCollection.countDocuments(filter), 1);
+      assert.ok(await metRequirementsCollection.exists({ _id: completed._id }));
+      assert.ok(smartLabels(await cards(fabhalta.ndcCode)).includes('Pharmacy Enrollment Form'));
+      await metRequirementsCollection.deleteOne({ _id: completed._id });
+      assert.ok(smartLabels(await cards(spravatoNdc)).includes('Pharmacy Enrollment Form'));
+    } finally {
+      sandbox.restore();
+      await metRequirementsCollection.deleteMany(filter);
+    }
+  });
 
   it('issues and persists an authorization with the default seven-day period', async () => {
     const remsCase = await createCase();

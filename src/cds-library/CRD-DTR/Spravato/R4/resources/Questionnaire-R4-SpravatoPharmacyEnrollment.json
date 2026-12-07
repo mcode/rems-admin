@@ -1,0 +1,404 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "SpravatoPharmacyEnrollmentForm",
+  "name": "SpravatoPharmacyEnrollmentForm",
+  "title": "Spravato REMS Pharmacy Enrollment Form",
+  "status": "draft",
+  "subjectType": [
+    "HealthcareService"
+  ],
+  "date": "2026-06-24",
+  "publisher": "REMS Prototype",
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/StructureDefinition/cqf-library",
+      "valueCanonical": "http://hl7.org/fhir/us/davinci-dtr/Library/SpravatoPharmacyEnrollment-prepopulation"
+    }
+  ],
+  "item": [
+    {
+      "linkId": "1",
+      "text": "Pharmacy Enrollment",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "1.3",
+          "text": "Pharmacy Information",
+          "type": "group",
+          "item": [
+            {
+              "linkId": "1.3.1",
+              "text": "Name of Pharmacy",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"SpravatoPharmacyEnrollmentPrepopulation\".PharmacyName"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.2",
+              "text": "Address Line 1",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"SpravatoPharmacyEnrollmentPrepopulation\".AddressLine1"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.3",
+              "text": "Address Line 2",
+              "type": "string",
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"SpravatoPharmacyEnrollmentPrepopulation\".AddressLine2"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.4",
+              "text": "City",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"SpravatoPharmacyEnrollmentPrepopulation\".City"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.5",
+              "text": "State",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"SpravatoPharmacyEnrollmentPrepopulation\".State"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.6",
+              "text": "ZIP",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"SpravatoPharmacyEnrollmentPrepopulation\".Zip"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.7",
+              "text": "Pharmacy NPI (pilot field for matching authorization requests)",
+              "type": "string",
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"SpravatoPharmacyEnrollmentPrepopulation\".NPI"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.8",
+              "text": "Pharmacy Telephone Number",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"SpravatoPharmacyEnrollmentPrepopulation\".Phone"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.9",
+              "text": "DEA License Number on File With the Distributor",
+              "type": "string",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"SpravatoPharmacyEnrollmentPrepopulation\".DEANumber"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.10",
+              "text": "DEA Expiration Date",
+              "type": "date",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"SpravatoPharmacyEnrollmentPrepopulation\".DEAExpiration"
+                  }
+                }
+              ]
+            },
+            {
+              "linkId": "1.3.11",
+              "text": "Pharmacy Type",
+              "type": "choice",
+              "required": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"SpravatoPharmacyEnrollmentPrepopulation\".PharmacyType"
+                  }
+                }
+              ],
+              "answerOption": [
+                {
+                  "valueCoding": {
+                    "code": "Community/Retail",
+                    "display": "Community/Retail"
+                  }
+                },
+                {
+                  "valueCoding": {
+                    "code": "Specialty",
+                    "display": "Specialty"
+                  }
+                },
+                {
+                  "valueCoding": {
+                    "code": "Other",
+                    "display": "Other"
+                  }
+                }
+              ],
+              "repeats": true
+            },
+            {
+              "linkId": "1.3.12",
+              "text": "Pharmacy Fax",
+              "type": "string",
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                  "valueExpression": {
+                    "language": "text/cql",
+                    "expression": "\"SpravatoPharmacyEnrollmentPrepopulation\".Fax"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "2",
+      "text": "Pharmacy Shipping Address (if different, use the DEA address)",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "2.1",
+          "text": "Address Line 1",
+          "type": "string"
+        },
+        {
+          "linkId": "2.2",
+          "text": "Address Line 2",
+          "type": "string"
+        },
+        {
+          "linkId": "2.3",
+          "text": "City",
+          "type": "string"
+        },
+        {
+          "linkId": "2.4",
+          "text": "State",
+          "type": "string"
+        },
+        {
+          "linkId": "2.5",
+          "text": "ZIP",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "linkId": "3",
+      "text": "Pharmacy Authorized Representative Information",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "3.1",
+          "text": "First Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "3.2",
+          "text": "Last Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "3.3",
+          "text": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "3.4",
+          "text": "Telephone Number",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "3.5",
+          "text": "Extension",
+          "type": "string"
+        },
+        {
+          "linkId": "3.6",
+          "text": "Fax",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "3.7",
+          "text": "Email Address",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "linkId": "4",
+      "text": "Pharmacy Alternate Contact",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "4.1",
+          "text": "First Name",
+          "type": "string"
+        },
+        {
+          "linkId": "4.2",
+          "text": "Last Name",
+          "type": "string"
+        },
+        {
+          "linkId": "4.3",
+          "text": "Telephone Number",
+          "type": "string"
+        },
+        {
+          "linkId": "4.4",
+          "text": "Extension",
+          "type": "string"
+        },
+        {
+          "linkId": "4.5",
+          "text": "Fax",
+          "type": "string"
+        },
+        {
+          "linkId": "4.6",
+          "text": "Email Address",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "linkId": "5",
+      "text": "Pharmacy Authorized Representative Agreement",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "5.1",
+          "text": "I am the designated representative for my pharmacy. I will review the prescribing information and program overview, enroll the pharmacy, and establish procedures and staff training for REMS compliance.",
+          "type": "display"
+        },
+        {
+          "linkId": "5.2",
+          "text": "Before dispensing Spravato, I will verify that the receiving setting is certified. The pharmacy will dispense only to certified healthcare settings and will keep shipment and dispensing records.",
+          "type": "display"
+        },
+        {
+          "linkId": "5.3",
+          "text": "I will maintain documentation of training and compliance, cooperate with audits, and have a replacement authorized representative enroll in the REMS. The program shares pharmacy information for its operations and as required by law.",
+          "type": "display"
+        },
+        {
+          "linkId": "5.ack",
+          "text": "I acknowledge the agreement",
+          "type": "boolean",
+          "required": true
+        }
+      ]
+    },
+    {
+      "linkId": "6",
+      "text": "Authorized Representative Signature",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "6.2",
+          "text": "Authorized Representative Signature",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "6.3",
+          "text": "Date",
+          "type": "date",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPharmacyEnrollmentPrepopulation\".SignatureDate"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

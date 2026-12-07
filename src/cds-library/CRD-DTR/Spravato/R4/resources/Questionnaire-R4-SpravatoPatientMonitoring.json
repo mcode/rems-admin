@@ -1,0 +1,812 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "SpravatoPatientMonitoringForm",
+  "name": "SpravatoPatientMonitoringForm",
+  "title": "Spravato REMS Patient Monitoring Form",
+  "status": "draft",
+  "subjectType": [
+    "Patient"
+  ],
+  "date": "2026-06-24",
+  "publisher": "REMS Prototype",
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/StructureDefinition/cqf-library",
+      "valueCanonical": "http://hl7.org/fhir/us/davinci-dtr/Library/SpravatoPatientMonitoring-prepopulation"
+    }
+  ],
+  "item": [
+    {
+      "linkId": "intro",
+      "text": "For outpatient use. Complete after each treatment session and submit within seven days.",
+      "type": "display"
+    },
+    {
+      "linkId": "1",
+      "text": "Patient",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "1.1",
+          "text": "First Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".FirstName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.2",
+          "text": "Middle Initial",
+          "type": "string",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".MiddleInitial"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.3",
+          "text": "Last Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".LastName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.4",
+          "text": "Birthdate",
+          "type": "date",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".Birthdate"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "1.5",
+          "text": "Sex",
+          "type": "choice",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".Sex"
+              }
+            }
+          ],
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Male",
+                "display": "Male"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Female",
+                "display": "Female"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Other",
+                "display": "Other"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "2",
+      "text": "First Treatment",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "2.1",
+          "text": "Is this the patient's first treatment?",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "No",
+                "display": "No"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.2",
+          "text": "Is the patient enrolled?",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "No",
+                "display": "No"
+              }
+            }
+          ],
+          "enableWhen": [
+            {
+              "question": "2.1",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "3",
+      "text": "Concomitant Medication",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "3.1",
+          "text": "Does the patient take medications that can cause sedation, dissociation, respiratory depression or changes in blood pressure?",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "No",
+                "display": "No"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "3.2",
+          "text": "List Concomitant Medications",
+          "type": "text",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".ConcomitantMedications"
+              }
+            }
+          ],
+          "enableWhen": [
+            {
+              "question": "3.1",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "4",
+      "text": "Monitoring Healthcare Provider",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "4.1",
+          "text": "First Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".MonitoringProviderFirstName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "4.2",
+          "text": "Last Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".MonitoringProviderLastName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "4.3",
+          "text": "Telephone",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".MonitoringProviderPhone"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "4.4",
+          "text": "Email",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".MonitoringProviderEmail"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "5",
+      "text": "Healthcare Setting Information",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "5.1",
+          "text": "Healthcare Setting Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".SettingName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "5.2",
+          "text": "Address Line 1",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".SettingAddressLine1"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "5.3",
+          "text": "Address Line 2",
+          "type": "string",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".SettingAddressLine2"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "5.4",
+          "text": "City",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".SettingCity"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "5.5",
+          "text": "State",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".SettingState"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "5.6",
+          "text": "ZIP",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".SettingZip"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "5.7",
+          "text": "Healthcare Setting DEA Number",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".SettingDEA"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "6",
+      "text": "Patient Treatment Session",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "6.1",
+          "text": "Treatment Date",
+          "type": "date",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".TreatmentDate"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.2",
+          "text": "Dose Administered",
+          "type": "choice",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoPatientMonitoringPrepopulation\".DoseAdministered"
+              }
+            }
+          ],
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "56 mg",
+                "display": "56 mg"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "84 mg",
+                "display": "84 mg"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Other",
+                "display": "Other"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.3",
+          "text": "Other Dose",
+          "type": "string",
+          "enableWhen": [
+            {
+              "question": "6.2",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Other",
+                "display": "Other"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "6.4",
+          "text": "Lot Number",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "6.5",
+          "text": "Total Treatment Duration (minutes)",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "linkId": "6.6",
+          "text": "Reason for Monitoring Less Than Two Hours",
+          "type": "text",
+          "enableWhen": [
+            {
+              "question": "6.5",
+              "operator": "<",
+              "answerInteger": 120
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "7",
+      "text": "Monitoring of Vital Signs",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "7.1",
+          "text": "In acceptable range before administration?",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "No",
+                "display": "No"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "7.2",
+          "text": "In acceptable range at session completion?",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "No",
+                "display": "No"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "8",
+      "text": "Monitoring of Pulse Oximetry",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "8.1",
+          "text": "Acceptable before administration?",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "No",
+                "display": "No"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "8.2",
+          "text": "Acceptable during treatment?",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "No",
+                "display": "No"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "8.3",
+          "text": "Acceptable at session completion?",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "No",
+                "display": "No"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "9",
+      "text": "Serious Adverse Events of Interest",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "9.1",
+          "text": "Report sedation, dissociation, respiratory depression or hypertension that caused death, threatened life, required hospitalization, caused disability or permanent damage, or was another important medical event.",
+          "type": "display"
+        },
+        {
+          "linkId": "9.2",
+          "text": "Did the patient experience a serious adverse event of interest?",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "No",
+                "display": "No"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "10",
+      "text": "Serious Adverse Event Details",
+      "type": "group",
+      "repeats": true,
+      "enableWhen": [
+        {
+          "question": "9.2",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Yes",
+            "display": "Yes"
+          }
+        }
+      ],
+      "item": [
+        {
+          "linkId": "10.1",
+          "text": "Event Outcome",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Death",
+                "display": "Death"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Life-threatening",
+                "display": "Life-threatening"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Hospitalization",
+                "display": "Hospitalization"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Disability/permanent damage",
+                "display": "Disability/permanent damage"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Important Medical Event",
+                "display": "Important Medical Event"
+              }
+            }
+          ],
+          "repeats": true
+        },
+        {
+          "linkId": "10.2",
+          "text": "Date of Event",
+          "type": "date"
+        },
+        {
+          "linkId": "10.3",
+          "text": "Did the event occur during the treatment session?",
+          "type": "choice",
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "No",
+                "display": "No"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "10.4",
+          "text": "Event Type",
+          "type": "choice",
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Sedation",
+                "display": "Sedation"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Dissociation",
+                "display": "Dissociation"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Respiratory depression",
+                "display": "Respiratory depression"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Hypertension",
+                "display": "Hypertension"
+              }
+            }
+          ],
+          "repeats": true
+        },
+        {
+          "linkId": "10.5",
+          "text": "Event Details",
+          "type": "text"
+        },
+        {
+          "linkId": "10.6",
+          "text": "Did the event resolve?",
+          "type": "choice",
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "No",
+                "display": "No"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Unknown",
+                "display": "Unknown"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "10.7",
+          "text": "Time to Resolution (minutes)",
+          "type": "integer",
+          "enableWhen": [
+            {
+              "question": "10.6",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Yes",
+                "display": "Yes"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
