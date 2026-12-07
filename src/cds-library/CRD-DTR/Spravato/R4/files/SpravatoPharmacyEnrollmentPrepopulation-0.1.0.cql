@@ -64,9 +64,13 @@ define "PharmacyDeaIdentifier":
 define DEANumber: "PharmacyDeaIdentifier".value.value
 define DEAExpiration: date from "PharmacyDeaIdentifier".period."end".value
 
-// Section 1: pharmacy type, from the HealthcareService type or specialty
+// Section 1: pharmacy type, from the HealthcareService or dispensing Organization
 define "PharmacyTypeText":
-  Lower(Coalesce(CodeText(First("PharmacyService".specialty)), CodeText(First("PharmacyService".type))))
+  Lower(Coalesce(
+    CodeText(First("PharmacyService".specialty)),
+    CodeText(First("PharmacyService".type)),
+    CodeText(First("PharmacyOrganization".type))
+  ))
 define PharmacyType:
   if "PharmacyTypeText" is null then null
   else if PositionOf('specialty', "PharmacyTypeText") >= 0 then 'Specialty'
