@@ -4,9 +4,7 @@
   "name": "SpravatoPharmacyEnrollmentForm",
   "title": "Spravato REMS Pharmacy Enrollment Form",
   "status": "draft",
-  "subjectType": [
-    "HealthcareService"
-  ],
+  "subjectType": ["HealthcareService"],
   "date": "2026-06-24",
   "publisher": "REMS Prototype",
   "extension": [
@@ -16,6 +14,11 @@
     }
   ],
   "item": [
+    {
+      "linkId": "intro",
+      "text": "If you are an Inpatient Pharmacy (support inpatient units, emergency department, etc.) and operate under the same DEA license and physical location with your Inpatient Healthcare Setting, your pharmacy will be considered certified once the Inpatient Healthcare Setting Enrollment form is completed/submitted, and you do not require a separate pharmacy enrollment form. This form is intended only for pharmacies that dispense to outpatient facilities.",
+      "type": "display"
+    },
     {
       "linkId": "1",
       "text": "Pharmacy Enrollment",
@@ -43,7 +46,7 @@
             },
             {
               "linkId": "1.3.2",
-              "text": "Address Line 1",
+              "text": "Pharmacy Address 1",
               "type": "string",
               "required": true,
               "extension": [
@@ -146,7 +149,7 @@
             },
             {
               "linkId": "1.3.9",
-              "text": "DEA License Number on File With the Distributor",
+              "text": "DEA License Number (on file with distributor account)",
               "type": "string",
               "required": true,
               "extension": [
@@ -211,6 +214,21 @@
               "repeats": true
             },
             {
+              "linkId": "1.3.11.other",
+              "text": "Other pharmacy type",
+              "type": "string",
+              "enableWhen": [
+                {
+                  "question": "1.3.11",
+                  "operator": "=",
+                  "answerCoding": {
+                    "code": "Other",
+                    "display": "Other"
+                  }
+                }
+              ]
+            },
+            {
               "linkId": "1.3.12",
               "text": "Pharmacy Fax",
               "type": "string",
@@ -230,12 +248,12 @@
     },
     {
       "linkId": "2",
-      "text": "Pharmacy Shipping Address (if different, use the DEA address)",
+      "text": "Pharmacy Shipping Address, if different from above",
       "type": "group",
       "item": [
         {
           "linkId": "2.1",
-          "text": "Address Line 1",
+          "text": "Pharmacy Address (address must match the DEA address associated with your Pharmacy’s DEA License Number)",
           "type": "string"
         },
         {
@@ -291,7 +309,7 @@
         },
         {
           "linkId": "3.5",
-          "text": "Extension",
+          "text": "Ext",
           "type": "string"
         },
         {
@@ -330,7 +348,7 @@
         },
         {
           "linkId": "4.4",
-          "text": "Extension",
+          "text": "Ext",
           "type": "string"
         },
         {
@@ -352,17 +370,82 @@
       "item": [
         {
           "linkId": "5.1",
-          "text": "I am the designated representative for my pharmacy. I will review the prescribing information and program overview, enroll the pharmacy, and establish procedures and staff training for REMS compliance.",
+          "text": "I am the Authorized Representative designated by my pharmacy to carry out the certification process and oversee implementation and coordinate the activities of the SPRAVATO® REMS. By signing this form, I agree, on behalf of the pharmacy, to comply with all REMS requirements:",
           "type": "display"
         },
         {
           "linkId": "5.2",
-          "text": "Before dispensing Spravato, I will verify that the receiving setting is certified. The pharmacy will dispense only to certified healthcare settings and will keep shipment and dispensing records.",
+          "text": "To become certified to dispense, I will:",
           "type": "display"
         },
         {
           "linkId": "5.3",
-          "text": "I will maintain documentation of training and compliance, cooperate with audits, and have a replacement authorized representative enroll in the REMS. The program shares pharmacy information for its operations and as required by law.",
+          "text": "• Enroll in the SPRAVATO® REMS by completing this Pharmacy Enrollment Form and submitting it to the REMS.",
+          "type": "display"
+        },
+        {
+          "linkId": "5.4",
+          "text": "• Establish processes and procedures to verify that a healthcare setting is certified in the REMS before dispensing SPRAVATO®.",
+          "type": "display"
+        },
+        {
+          "linkId": "5.5",
+          "text": "• Train all relevant staff involved in dispensing that SPRAVATO® must only be dispensed to a certified healthcare setting.",
+          "type": "display"
+        },
+        {
+          "linkId": "5.6",
+          "text": "Before dispensing, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "5.7",
+          "text": "• Verify that the healthcare setting is certified through the processes and procedures established as a requirement of the REMS.",
+          "type": "display"
+        },
+        {
+          "linkId": "5.8",
+          "text": "At all times, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "5.9",
+          "text": "• Not distribute, transfer, loan or sell SPRAVATO® except to certified dispensers.",
+          "type": "display"
+        },
+        {
+          "linkId": "5.10",
+          "text": "• Not dispense SPRAVATO® for use outside a certified healthcare setting.",
+          "type": "display"
+        },
+        {
+          "linkId": "5.11",
+          "text": "• Maintain records documenting staff’s completion of training.",
+          "type": "display"
+        },
+        {
+          "linkId": "5.12",
+          "text": "• Maintain records that all processes and procedures are in place and are being followed.",
+          "type": "display"
+        },
+        {
+          "linkId": "5.13",
+          "text": "• Maintain records of all shipments of SPRAVATO® received and dispensing information including patient name, dose, number of devices, and date dispensed.",
+          "type": "display"
+        },
+        {
+          "linkId": "5.14",
+          "text": "• Comply with audits carried out by Janssen Pharmaceuticals, Inc. or third party acting on behalf of Janssen Pharmaceuticals, Inc. to ensure that all processes and procedures are in place and are being followed.",
+          "type": "display"
+        },
+        {
+          "linkId": "5.15",
+          "text": "To maintain certification to dispense, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "5.16",
+          "text": "• Have the new authorized representative re-certify the Pharmacy into the REMS by completing the Pharmacy Enrollment Form if the authorized representative changes.",
           "type": "display"
         },
         {
@@ -399,6 +482,11 @@
           ]
         }
       ]
+    },
+    {
+      "linkId": "6.disclosure",
+      "text": "Janssen Pharmaceuticals, Inc. and its agents, including trusted vendors, may use, disclose, and share the site’s information (name, location, contact information) for purpose of the operations of the REMS, including releasing and disclosing the site’s information to the Food and Drug Administration (FDA), as necessary, and as otherwise required by law.",
+      "type": "display"
     }
   ]
 }

@@ -4,9 +4,7 @@
   "name": "SpravatoHealthcareSettingEnrollmentForm",
   "title": "Spravato REMS Healthcare Setting Enrollment Form",
   "status": "draft",
-  "subjectType": [
-    "Practitioner"
-  ],
+  "subjectType": ["Practitioner"],
   "date": "2026-06-24",
   "publisher": "REMS Prototype",
   "extension": [
@@ -75,7 +73,7 @@
         },
         {
           "linkId": "2.2",
-          "text": "Address Line 1",
+          "text": "Healthcare Setting Address 1",
           "type": "string",
           "required": true,
           "extension": [
@@ -178,7 +176,7 @@
         },
         {
           "linkId": "2.9",
-          "text": "DEA License Number for the Healthcare Setting Address",
+          "text": "DEA License Number (associated with the Healthcare Setting address)",
           "type": "string",
           "required": true,
           "extension": [
@@ -193,7 +191,7 @@
         },
         {
           "linkId": "2.10",
-          "text": "Name of DEA License Holder (if different)",
+          "text": "Name of DEA License Holder (if different from Healthcare Setting Name)",
           "type": "string"
         },
         {
@@ -207,6 +205,36 @@
               "valueExpression": {
                 "language": "text/cql",
                 "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".SettingDEAExpiration"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.eligibility",
+          "text": "As an Inpatient Healthcare Setting (with inpatient units, emergency department, etc.), your Inpatient Pharmacy, operating under the same Drug Enforcement Administration (DEA) license and physical location, will be considered certified once this form is completed/submitted. A separate pharmacy enrollment is not required.",
+          "type": "display",
+          "enableWhen": [
+            {
+              "question": "1",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Inpatient",
+                "display": "Inpatient"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.pilot",
+          "text": "In this pilot, complete the Patient Enrollment and Pharmacy Enrollment forms to finish the REMS case.",
+          "type": "display",
+          "enableWhen": [
+            {
+              "question": "1",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Inpatient",
+                "display": "Inpatient"
               }
             }
           ]
@@ -269,20 +297,44 @@
       ]
     },
     {
+      "linkId": "3.1.other",
+      "text": "Other outpatient healthcare setting type",
+      "type": "string",
+      "enableBehavior": "all",
+      "enableWhen": [
+        {
+          "question": "1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Outpatient",
+            "display": "Outpatient"
+          }
+        },
+        {
+          "question": "3.1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Other",
+            "display": "Other"
+          }
+        }
+      ]
+    },
+    {
       "linkId": "3.2",
-      "text": "How will this practice acquire Spravato?",
+      "text": "If your healthcare setting is an independent (private) practice, group practice, outpatient clinic, or HOPD, how does your practice intend to acquire SPRAVATO® for patients? (Select all that apply)",
       "type": "choice",
       "answerOption": [
         {
           "valueCoding": {
             "code": "Patient-specific prescription delivered by a REMS-certified pharmacy",
-            "display": "Patient-specific prescription delivered by a REMS-certified pharmacy"
+            "display": "By sending a patient-specific prescription for SPRAVATO® CIII (controlled substance) to a REMS-certified pharmacy, have that pharmacy deliver patient-name product to your practice, and follow all required State and Federal DEA laws and regulations."
           }
         },
         {
           "valueCoding": {
             "code": "Bulk supply from a SPRAVATO REMS-qualified distributor",
-            "display": "Bulk supply from a SPRAVATO REMS-qualified distributor"
+            "display": "By acquiring SPRAVATO® CIII (controlled substance) as bulk supply directly from a SPRAVATO® REMS-qualified distributor, and follow all required State and Federal DEA laws and regulations."
           }
         }
       ],
@@ -342,6 +394,30 @@
       ]
     },
     {
+      "linkId": "3.3.other",
+      "text": "Other inpatient healthcare setting type",
+      "type": "string",
+      "enableBehavior": "all",
+      "enableWhen": [
+        {
+          "question": "1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Inpatient",
+            "display": "Inpatient"
+          }
+        },
+        {
+          "question": "3.3",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Other",
+            "display": "Other"
+          }
+        }
+      ]
+    },
+    {
       "linkId": "4",
       "text": "Authorized Representative",
       "type": "group",
@@ -393,7 +469,7 @@
         },
         {
           "linkId": "4.2",
-          "text": "Middle Initial",
+          "text": "MI",
           "type": "string",
           "extension": [
             {
@@ -474,6 +550,21 @@
           ]
         },
         {
+          "linkId": "4.4.other",
+          "text": "Other credentials",
+          "type": "string",
+          "enableWhen": [
+            {
+              "question": "4.4",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Other",
+                "display": "Other"
+              }
+            }
+          ]
+        },
+        {
           "linkId": "4.5",
           "text": "Telephone Number",
           "type": "string",
@@ -490,7 +581,7 @@
         },
         {
           "linkId": "4.6",
-          "text": "Extension",
+          "text": "EXT",
           "type": "string"
         },
         {
@@ -527,9 +618,39 @@
     },
     {
       "linkId": "5",
-      "text": "Healthcare Setting Alternate Contact",
+      "text": "Alternate Contact",
       "type": "group",
       "item": [
+        {
+          "linkId": "5.0a",
+          "text": "Healthcare Setting Alternate Contact",
+          "type": "display",
+          "enableWhen": [
+            {
+              "question": "1",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Outpatient",
+                "display": "Outpatient"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "5.0b",
+          "text": "Healthcare Setting and Pharmacy Alternate Contact",
+          "type": "display",
+          "enableWhen": [
+            {
+              "question": "1",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Inpatient",
+                "display": "Inpatient"
+              }
+            }
+          ]
+        },
         {
           "linkId": "5.1",
           "text": "First Name",
@@ -547,7 +668,7 @@
         },
         {
           "linkId": "5.4",
-          "text": "Extension",
+          "text": "EXT",
           "type": "string"
         },
         {
@@ -579,27 +700,177 @@
       "item": [
         {
           "linkId": "6a.1",
-          "text": "As the designated authorized representative, I oversee certification and implementation for this location. An onsite prescriber and healthcare providers with a pulse oximeter must be available during administration and monitoring. I will review the prescribing information and REMS program overview, enroll the site, and train staff involved in prescribing, dispensing and administration.",
+          "text": "I am the Authorized Representative designated by my healthcare setting to carry out the certification process and oversee implementation and coordinate the activities of the SPRAVATO® REMS. By signing this form, I agree, on behalf of the healthcare setting, to comply with all REMS requirements:",
           "type": "display"
         },
         {
           "linkId": "6a.2",
-          "text": "I will establish procedures to counsel patients about monitoring, sedation, dissociation, respiratory depression and changes in vital signs, and to plan a safe departure. Patients administer Spravato with healthcare provider supervision. The setting monitors patients during and for at least two hours after dosing, including pulse oximetry.",
+          "text": "To become certified to dispense, I will:",
           "type": "display"
         },
         {
           "linkId": "6a.3",
-          "text": "I will keep shipment, dispensing, training and process records, cooperate with audits, and enroll a replacement authorized representative. The REMS can use or disclose site information for program operations and as required by law, including to FDA.",
+          "text": "• Have a prescriber onsite during SPRAVATO® administration and monitoring.",
           "type": "display"
         },
         {
           "linkId": "6a.4",
-          "text": "Before treatment begins, I will counsel and enroll each outpatient. Before each dose, I will counsel the patient and verify enrollment. I will document the session on the Patient Monitoring Form and submit it within seven calendar days.",
+          "text": "• Have healthcare provider(s) and a pulse oximeter to monitor patients onsite.",
           "type": "display"
         },
         {
           "linkId": "6a.5",
-          "text": "The setting will keep Spravato onsite for use by its patients. It will not distribute, transfer, lend or sell it.",
+          "text": "• Review the SPRAVATO® Prescribing Information and REMS Program Overview.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.6",
+          "text": "• Enroll in the SPRAVATO® REMS by completing and submitting the Outpatient Healthcare Setting Enrollment Form.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.7",
+          "text": "• Establish processes and procedures to:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.8",
+          "text": "- Enroll the patient in the SPRAVATO® REMS.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.9",
+          "text": "- Counsel the patient on the requirement for enrollment, monitoring, and the risks of sedation, dissociation, respiratory depression and other changes in vital signs, and the need to have arrangements to safely leave the healthcare setting and not engage in potentially hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.10",
+          "text": "- Verify the patient is enrolled in the REMS before each administration.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.11",
+          "text": "- Verify SPRAVATO® is not dispensed for use outside the certified healthcare setting.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.12",
+          "text": "- Complete and submit the Patient Monitoring Form after each administration within 7 calendar days.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.13",
+          "text": "- Identify all staff involved in prescribing, dispensing, and administering SPRAVATO® and ensure they are trained on:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.14",
+          "text": "◦ Counseling the patient on the requirement for monitoring and risks of sedation, dissociation, respiratory depression, and other changes in vital signs, and the need to have arrangements to safely leave the healthcare setting and not engage in hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.15",
+          "text": "◦ Patient administration under the supervision of a healthcare provider.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.16",
+          "text": "◦ Monitoring for resolution of sedation, dissociation, respiratory depression using pulse oximetry and other changes in vital signs for a minimum of 2 hours.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.17",
+          "text": "Before treatment initiation, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.18",
+          "text": "• Counsel the patient on the requirement for monitoring for resolution of sedation, dissociation, respiratory depression, and other changes in vital signs, and on the need to have arrangements to safely leave the healthcare setting and not engage in potentially hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.19",
+          "text": "• Enroll the patient by completing and submitting the Patient Enrollment Form to the REMS.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.20",
+          "text": "Before administering, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.21",
+          "text": "• Counsel the patient on the requirement for monitoring for resolution of sedation, dissociation, respiratory depression, and other changes in vital signs, and the need to have arrangements to safely leave the healthcare setting and not engage in potentially hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.22",
+          "text": "• Verify the patient is enrolled in the REMS through the processes and procedures established as a requirement of the REMS.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.23",
+          "text": "During and after administering, for at least 2 hours, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.24",
+          "text": "• Assess the patient for administration of SPRAVATO® and resolution of sedation, dissociation, respiratory depression using pulse oximetry, and other changes in vital signs.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.25",
+          "text": "After administering, within 7 calendar days, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.26",
+          "text": "• Document and submit to the REMS using the Patient Monitoring Form.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.27",
+          "text": "To maintain certification to dispense, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.28",
+          "text": "• Have any new authorized representative enroll in the REMS by completing the Outpatient Healthcare Setting Enrollment Form.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.29",
+          "text": "At all times, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.30",
+          "text": "• Not dispense SPRAVATO® for use outside a certified healthcare setting.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.31",
+          "text": "• Not distribute, transfer, loan, or sell SPRAVATO®.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.32",
+          "text": "• Maintain records documenting staff’s completion of training.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.33",
+          "text": "• Maintain records that all processes and procedures are in place and are being followed.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.34",
+          "text": "• Maintain records of all shipments of SPRAVATO® received and dispensing information including patient name, dose, number of devices, and date administered.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.35",
+          "text": "• Comply with audits carried out by Janssen Pharmaceuticals, Inc., or a third party acting on behalf of Janssen Pharmaceuticals, Inc., to ensure that all processes and procedures are in place and are being followed.",
           "type": "display"
         },
         {
@@ -627,22 +898,127 @@
       "item": [
         {
           "linkId": "6b.1",
-          "text": "As the designated authorized representative, I oversee certification and implementation for this location. An onsite prescriber and healthcare providers with a pulse oximeter must be available during administration and monitoring. I will review the prescribing information and REMS program overview, enroll the site, and train staff involved in prescribing, dispensing and administration.",
+          "text": "I am the Authorized Representative designated by my healthcare setting to carry out the certification process and oversee implementation and coordinate the activities of the SPRAVATO® REMS. By signing this form, I agree, on behalf of the healthcare setting, to comply with all REMS requirements:",
           "type": "display"
         },
         {
           "linkId": "6b.2",
-          "text": "I will establish procedures to counsel patients about monitoring, sedation, dissociation, respiratory depression and changes in vital signs, and to plan a safe departure. Patients administer Spravato with healthcare provider supervision. The setting monitors patients during and for at least two hours after dosing, including pulse oximetry.",
+          "text": "To become certified to dispense, I will:",
           "type": "display"
         },
         {
           "linkId": "6b.3",
-          "text": "I will keep shipment, dispensing, training and process records, cooperate with audits, and enroll a replacement authorized representative. The REMS can use or disclose site information for program operations and as required by law, including to FDA.",
+          "text": "• Have a prescriber onsite during SPRAVATO® administration and monitoring.",
           "type": "display"
         },
         {
           "linkId": "6b.4",
-          "text": "I will counsel patients before administration and keep doses for use at a certified setting. Inpatient treatment does not require patient enrollment or a Patient Monitoring Form. The setting may transfer Spravato to a certified dispenser as permitted by the inpatient REMS.",
+          "text": "• Have healthcare provider(s) and a pulse oximeter to monitor patients onsite.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.5",
+          "text": "• Review the SPRAVATO® Prescribing Information and REMS Program Overview.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.6",
+          "text": "• Enroll in the SPRAVATO® REMS by completing and submitting the Inpatient Healthcare Setting Enrollment Form.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.7",
+          "text": "• Establish processes and procedures to counsel the patient on the requirement for monitoring and risks of sedation, dissociation, respiratory depression, and other changes in vital signs, and the need to have arrangements to safely leave the healthcare setting and not engage in potentially hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.8",
+          "text": "• Establish processes and procedures to verify SPRAVATO® is not dispensed for use outside the certified healthcare setting.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.9",
+          "text": "• Train all relevant staff involved in prescribing, dispensing, and administering SPRAVATO® on:",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.10",
+          "text": "- Counseling the patient on the requirement for monitoring. risks of sedation, dissociation, respiratory depression, and other changes in vital signs, and the need to have arrangements to safely leave the healthcare setting and not engage in potentially hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.11",
+          "text": "- Patient administration under the supervision of a healthcare provider.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.12",
+          "text": "- Monitoring for resolution of sedation, dissociation, respiratory depression using pulse oximetry and other changes in vital signs for a minimum of 2 hours.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.13",
+          "text": "Before administering, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.14",
+          "text": "• Counsel the patient on the requirement for monitoring for resolution of sedation, dissociation, respiratory depression, and other changes in vital signs, and the need to have arrangements to safely leave the healthcare setting and not engage in potentially hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.15",
+          "text": "During and after administering, for at least 2 hours, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.16",
+          "text": "• Assess the patient for administration of SPRAVATO® and resolution of sedation, dissociation, respiratory depression using pulse oximetry, and other changes in vital signs.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.17",
+          "text": "To maintain certification to dispense, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.18",
+          "text": "• Have any new authorized representative enroll in the REMS by completing the Inpatient Healthcare Setting Enrollment Form.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.19",
+          "text": "At all times, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.20",
+          "text": "• Not dispense SPRAVATO® for use outside a certified healthcare setting.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.21",
+          "text": "• Not distribute, transfer, loan or sell SPRAVATO® except to certified dispensers.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.22",
+          "text": "• Maintain records documenting staff’s completion of training.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.23",
+          "text": "• Maintain records that all processes and procedures are in place and are being followed.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.24",
+          "text": "• Maintain records of all shipments of SPRAVATO® received and dispensing information including patient name, dose, number of devices, and date administered.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.25",
+          "text": "• Comply with audits carried out by Janssen Pharmaceuticals, Inc. or third party acting on behalf of Janssen Pharmaceuticals, Inc. to ensure that all processes and procedures are in place and are being followed.",
           "type": "display"
         },
         {
@@ -696,6 +1072,11 @@
       ]
     },
     {
+      "linkId": "7.disclosure",
+      "text": "Janssen Pharmaceuticals, Inc. and its agents, including trusted vendors, may use, disclose, and share the site’s information (name, location, contact information) for purpose of the operations of the REMS, including releasing and disclosing the site’s information to the Food and Drug Administration (FDA), as necessary, and as otherwise required by law.",
+      "type": "display"
+    },
+    {
       "linkId": "8",
       "text": "Additional Healthcare Settings",
       "type": "group",
@@ -719,7 +1100,7 @@
         },
         {
           "linkId": "8.2",
-          "text": "Middle Initial",
+          "text": "MI",
           "type": "string"
         },
         {
@@ -746,7 +1127,7 @@
             },
             {
               "linkId": "8.5.2",
-              "text": "Address Line 1",
+              "text": "Healthcare Setting Address 1",
               "type": "string",
               "required": true
             },
@@ -786,13 +1167,13 @@
             },
             {
               "linkId": "8.5.9",
-              "text": "DEA License Number for the Healthcare Setting Address",
+              "text": "DEA License Number (associated with the Healthcare Setting address)",
               "type": "string",
               "required": true
             },
             {
               "linkId": "8.5.10",
-              "text": "Name of DEA License Holder (if different)",
+              "text": "Name of DEA License Holder (if different from Healthcare Setting Name)",
               "type": "string"
             },
             {
@@ -849,20 +1230,35 @@
           "repeats": true
         },
         {
+          "linkId": "8.6.other",
+          "text": "Other healthcare setting type",
+          "type": "string",
+          "enableWhen": [
+            {
+              "question": "8.6",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Other",
+                "display": "Other"
+              }
+            }
+          ]
+        },
+        {
           "linkId": "8.7",
-          "text": "How will this practice acquire Spravato?",
+          "text": "If your healthcare setting is an independent (private) practice, group practice, outpatient clinic, or HOPD, how does your practice intend to acquire SPRAVATO® for patients? (Select all that apply)",
           "type": "choice",
           "answerOption": [
             {
               "valueCoding": {
                 "code": "Patient-specific prescription delivered by a REMS-certified pharmacy",
-                "display": "Patient-specific prescription delivered by a REMS-certified pharmacy"
+                "display": "By sending a patient-specific prescription for SPRAVATO® CIII (controlled substance) to a REMS-certified pharmacy, have that pharmacy deliver patient-name product to your practice, and follow all required State and Federal DEA laws and regulations."
               }
             },
             {
               "valueCoding": {
                 "code": "Bulk supply from a SPRAVATO REMS-qualified distributor",
-                "display": "Bulk supply from a SPRAVATO REMS-qualified distributor"
+                "display": "By acquiring SPRAVATO® CIII (controlled substance) as bulk supply directly from a SPRAVATO® REMS-qualified distributor, and follow all required State and Federal DEA laws and regulations."
               }
             }
           ],
@@ -870,7 +1266,7 @@
         },
         {
           "linkId": "8.8",
-          "text": "Additional Alternate Contact",
+          "text": "Additional Alternate Contact Information",
           "type": "group",
           "item": [
             {
@@ -890,7 +1286,7 @@
             },
             {
               "linkId": "8.8.4",
-              "text": "Extension",
+              "text": "EXT",
               "type": "string"
             },
             {

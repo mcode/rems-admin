@@ -4,9 +4,7 @@
   "name": "SpravatoPatientMonitoringForm",
   "title": "Spravato REMS Patient Monitoring Form",
   "status": "draft",
-  "subjectType": [
-    "Patient"
-  ],
+  "subjectType": ["Patient"],
   "date": "2026-06-24",
   "publisher": "REMS Prototype",
   "extension": [
@@ -43,7 +41,7 @@
         },
         {
           "linkId": "1.2",
-          "text": "Middle Initial",
+          "text": "MI",
           "type": "string",
           "extension": [
             {
@@ -176,6 +174,21 @@
               }
             }
           ]
+        },
+        {
+          "linkId": "2.3",
+          "text": "If NO is selected, please submit the Patient Enrollment Form at www.SpravatoREMS.com or by fax.",
+          "type": "display",
+          "enableWhen": [
+            {
+              "question": "2.2",
+              "operator": "=",
+              "answerCoding": {
+                "code": "No",
+                "display": "No"
+              }
+            }
+          ]
         }
       ]
     },
@@ -186,9 +199,8 @@
       "item": [
         {
           "linkId": "3.1",
-          "text": "Does the patient take medications that can cause sedation, dissociation, respiratory depression or changes in blood pressure?",
+          "text": "Is the patient currently taking any of the following medication(s) that may cause sedation, dissociation, respiratory depression, or blood pressure changes (including but not limited to benzodiazepines, sedative hypnotics, opioids, psychostimulants)?",
           "type": "choice",
-          "required": true,
           "answerOption": [
             {
               "valueCoding": {
@@ -206,7 +218,7 @@
         },
         {
           "linkId": "3.2",
-          "text": "List Concomitant Medications",
+          "text": "If yes, list medications here",
           "type": "text",
           "extension": [
             {
@@ -319,7 +331,7 @@
         },
         {
           "linkId": "5.2",
-          "text": "Address Line 1",
+          "text": "Healthcare Setting Address 1",
           "type": "string",
           "required": true,
           "extension": [
@@ -334,7 +346,7 @@
         },
         {
           "linkId": "5.3",
-          "text": "Address Line 2",
+          "text": "Healthcare Setting Address 2",
           "type": "string",
           "extension": [
             {
@@ -410,7 +422,7 @@
     },
     {
       "linkId": "6",
-      "text": "Patient Treatment Session",
+      "text": "Patient Treatment Session Information (Administration and Monitoring)",
       "type": "group",
       "item": [
         {
@@ -625,14 +637,13 @@
       "item": [
         {
           "linkId": "9.1",
-          "text": "Report sedation, dissociation, respiratory depression or hypertension that caused death, threatened life, required hospitalization, caused disability or permanent damage, or was another important medical event.",
+          "text": "For this SPRAVATO® REMS, a Serious Adverse Event (SAE) of interest is defined as any event involving sedation, dissociation, respiratory depression, or hypertension that results in death, hospitalization, disability/permanent damage, an important medical event+, or is life-threatening.",
           "type": "display"
         },
         {
           "linkId": "9.2",
           "text": "Did the patient experience a serious adverse event of interest?",
           "type": "choice",
-          "required": true,
           "answerOption": [
             {
               "valueCoding": {
@@ -666,6 +677,11 @@
         }
       ],
       "item": [
+        {
+          "linkId": "10.intro",
+          "text": "Janssen Pharmaceuticals, Inc., a Johnson & Johnson Company Safety Department will follow up to obtain more information about events reported in this table. If needed, add additional pages to document SAEs.",
+          "type": "display"
+        },
         {
           "linkId": "10.1",
           "text": "Event Outcome",
@@ -712,7 +728,7 @@
         },
         {
           "linkId": "10.3",
-          "text": "Did the event occur during the treatment session?",
+          "text": "During treatment session?",
           "type": "choice",
           "answerOption": [
             {
@@ -793,7 +809,7 @@
         },
         {
           "linkId": "10.7",
-          "text": "Time to Resolution (minutes)",
+          "text": "If yes, time to resolution (min)",
           "type": "integer",
           "enableWhen": [
             {
@@ -805,6 +821,11 @@
               }
             }
           ]
+        },
+        {
+          "linkId": "10.note",
+          "text": "+Defined as any event that may jeopardize the patient or may require intervention to prevent one of the above outcomes.",
+          "type": "display"
         }
       ]
     }
