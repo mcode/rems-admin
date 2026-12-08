@@ -64,7 +64,10 @@ router.post('/', async (req: Request, res: Response) => {
 const findMedication = async (ndcCode?: string, rxNormCode?: string) =>
   (ndcCode
     ? await medicationCollection.findOne({ ndcCode: { $in: ndcQueryValues(ndcCode) } })
-    : null) ?? (rxNormCode ? await medicationCollection.findOne({ code: rxNormCode }) : null);
+    : null) ??
+  (typeof rxNormCode === 'string' && rxNormCode
+    ? await medicationCollection.findOne({ code: { $eq: rxNormCode } })
+    : null);
 
 const fillCaseNdc = async (remsCase: RemsCase, ndcCode: string) => {
   if (!remsCase.drugNdcCode && ndcCode) {
