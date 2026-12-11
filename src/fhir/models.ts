@@ -17,6 +17,7 @@ export interface Medication extends Document {
   codeSystem: string;
   code: string; // RxNorm code (used for CDS Hooks)
   ndcCode: string; // NDC code (used for NCPDP SCRIPT)
+  deferCaseUntilEnrollment?: boolean;
   requirements: Requirement[];
 }
 
@@ -78,6 +79,7 @@ const medicationCollectionSchema = new Schema<Medication>({
   codeSystem: { type: String },
   code: { type: String },
   ndcCode: { type: String },
+  deferCaseUntilEnrollment: { type: Boolean },
   requirements: [
     {
       name: { type: String },

@@ -25,8 +25,7 @@ import {
 } from 'fhir/r4';
 import { FilterQuery, Types } from 'mongoose';
 import {
-  FABHALTA_PHARMACY_ENROLLMENT_FORM,
-  FABHALTA_PHARMACY_NPI_ITEM,
+  pharmacyNpiItems,
   casePharmacyEnrollmentId,
   getPharmacyNpis,
   isCasePharmacyEnrollment,
@@ -1144,9 +1143,11 @@ const createMetRequirementAndUpdateCase = async (
     .exec();
   // Has the patient enrollment been submitted?
   if (matchedMetReq) {
-    // If the prescriber enrollment form is submitted twice then nothing will be update
-    // If this is the first time submitting the prescriber enrollment and there is a case then we set to true the completed status
-    if (!matchedMetReq.completed || (pharmacyNpi && pharmacyNpi !== matchedMetReq.pharmacyNpi)) {
+    if (
+      !matchedMetReq.completed ||
+      (pharmacyNpi &&
+        (!matchedMetReq.completedQuestionnaire || pharmacyNpi !== matchedMetReq.pharmacyNpi))
+    ) {
       matchedMetReq.completed = true;
       matchedMetReq.completedQuestionnaire = questionnaireResponse;
       if (pharmacyNpi) matchedMetReq.pharmacyNpi = pharmacyNpi;
@@ -1325,19 +1326,20 @@ const getQuestionnaireResponse = (bundle: Bundle) => {
 };
 
 function findPharmacyNpiAnswer(
+  linkId: string,
   items: readonly QuestionnaireResponseItem[] = []
 ): string | undefined {
   for (const item of items) {
-    if (item.linkId === FABHALTA_PHARMACY_NPI_ITEM) {
+    if (item.linkId === linkId) {
       for (const answer of item.answer ?? []) {
         const npi = normalizeNpi(answer.valueString);
         if (npi) return npi;
       }
     }
-    const nested = findPharmacyNpiAnswer(item.item);
+    const nested = findPharmacyNpiAnswer(linkId, item.item);
     if (nested) return nested;
     for (const answer of item.answer ?? []) {
-      const npi = findPharmacyNpiAnswer(answer.item);
+      const npi = findPharmacyNpiAnswer(linkId, answer.item);
       if (npi) return npi;
     }
   }
@@ -1417,10 +1419,11 @@ export const processQuestionnaireResponseSubmission = async (requestBody: Bundle
 
       // if the requirement is the one submitted continue
       if (requirement.resourceId === requirementId) {
+        const npiLinkId = pharmacyNpiItems.get(requirementId);
         const pharmacyNpi =
           stakeholder === 'pharmacist'
-            ? (requirementId === FABHALTA_PHARMACY_ENROLLMENT_FORM
-                ? findPharmacyNpiAnswer(questionnaireResponse.item)
+            ? (npiLinkId
+                ? findPharmacyNpiAnswer(npiLinkId, questionnaireResponse.item)
                 : undefined) ??
               (isPharmacyResource(pharmacy) ? getPharmacyNpis(pharmacy.identifier)[0] : undefined)
             : undefined;

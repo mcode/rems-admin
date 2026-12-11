@@ -13,6 +13,7 @@ import {
 import Card, { Link, Suggestion, Action } from '../cards/Card';
 import { Hook, HookPrefetch, TypedRequestBody } from '../rems-cds-hooks/resources/HookTypes';
 import config from '../config';
+import { ndcQueryValues } from '../lib/ndc';
 import {
   RemsCase,
   Requirement,
@@ -285,6 +286,64 @@ export const codeMap: { [key: string]: CardRule[] } = {
       cardDetails: CARD_DETAILS
     }
   ],
+  '2119387': [
+    {
+      links: [
+        {
+          label: 'Outpatient Healthcare Setting Enrollment',
+          type: 'absolute',
+          url: new URL(
+            'https://www.accessdata.fda.gov/drugsatfda_docs/rems/Spravato_2026_06_24_Outpatient_Healthcare_Setting_Enrollment_Form.pdf'
+          )
+        },
+        {
+          label: 'Inpatient Healthcare Setting Enrollment',
+          type: 'absolute',
+          url: new URL(
+            'https://www.accessdata.fda.gov/drugsatfda_docs/rems/Spravato_2026_06_24_Inpatient_Healthcare_Setting_Enrollment_Form.pdf'
+          )
+        }
+      ],
+      stakeholderType: 'prescriber',
+      summary: 'Spravato REMS Healthcare Setting Requirements',
+      cardDetails: CARD_DETAILS
+    },
+    {
+      links: [
+        {
+          label: 'FDA Patient Enrollment PDF',
+          type: 'absolute',
+          url: new URL(
+            'https://www.accessdata.fda.gov/drugsatfda_docs/rems/Spravato_2026_06_24_Patient_Enrollment_Form.pdf'
+          )
+        },
+        {
+          label: 'REMS Program Overview',
+          type: 'absolute',
+          url: new URL(
+            'https://www.accessdata.fda.gov/drugsatfda_docs/rems/Spravato_2026_06_24_REMS_Program_Overview.pdf'
+          )
+        }
+      ],
+      stakeholderType: 'patient',
+      summary: 'Spravato REMS Patient Resources',
+      cardDetails: CARD_DETAILS
+    },
+    {
+      links: [
+        {
+          label: 'FDA Pharmacy Enrollment PDF',
+          type: 'absolute',
+          url: new URL(
+            'https://www.accessdata.fda.gov/drugsatfda_docs/rems/Spravato_2026_06_24_Pharmacy_Enrollment_Form.pdf'
+          )
+        }
+      ],
+      stakeholderType: 'pharmacist',
+      summary: 'Spravato REMS Pharmacy Requirements',
+      cardDetails: CARD_DETAILS
+    }
+  ],
   '1666386': [
     {
       links: [
@@ -370,7 +429,7 @@ const hasCardRules = (code: string) => Object.prototype.hasOwnProperty.call(code
 
 export function medicationQueryForCoding(coding: Coding) {
   return isNdcCoding(coding)
-    ? { ndcCode: coding.code }
+    ? { ndcCode: { $in: coding.code ? ndcQueryValues(coding.code) : [] } }
     : { code: coding.code, codeSystem: coding.system };
 }
 
@@ -398,7 +457,7 @@ export async function selectMedicationCoding(codings: Coding[] = []): Promise<Co
   const ndcCodings = usableCodings.filter(isNdcCoding);
   const rxNormCodings = usableCodings.filter(coding => coding.system === RXNORM);
   const uncataloguedNdcs = ndcCodings.flatMap(({ code }) =>
-    code && !hasCardRules(code) ? [code] : []
+    code && !hasCardRules(code) ? ndcQueryValues(code) : []
   );
   const configured = uncataloguedNdcs.length
     ? await medicationCollection.find({ ndcCode: { $in: uncataloguedNdcs } }, { ndcCode: 1 }).lean()
@@ -406,7 +465,10 @@ export async function selectMedicationCoding(codings: Coding[] = []): Promise<Co
 
   return (
     ndcCodings.find(
-      ({ code }) => code && (hasCardRules(code) || configured.some(drug => drug.ndcCode === code))
+      ({ code }) =>
+        code &&
+        (hasCardRules(code) ||
+          ndcQueryValues(code).some(ndc => configured.some(drug => drug.ndcCode === ndc)))
     ) ??
     rxNormCodings.find(({ code }) => code && hasCardRules(code)) ??
     rxNormCodings[0] ??
@@ -668,6 +730,7 @@ export const handleCardOrder = async (
     !remsCase &&
     !orderSignCreatesCase &&
     drug &&
+    !drug.deferCaseUntilEnrollment &&
     patient &&
     fhirServer &&
     drug.requirements.some(requirement => requirement.requiredToDispense)

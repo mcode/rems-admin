@@ -1,3 +1,4 @@
+import { ndcQueryValues } from '../lib/ndc';
 import { Router, Request, Response } from 'express';
 import { remsCaseCollection, medicationCollection, RemsCase } from '../fhir/models';
 import container from '../lib/winston';
@@ -61,8 +62,12 @@ router.post('/', async (req: Request, res: Response) => {
 });
 
 const findMedication = async (ndcCode?: string, rxNormCode?: string) =>
-  (ndcCode ? await medicationCollection.findOne({ ndcCode }) : null) ??
-  (rxNormCode ? await medicationCollection.findOne({ code: rxNormCode }) : null);
+  (ndcCode
+    ? await medicationCollection.findOne({ ndcCode: { $in: ndcQueryValues(ndcCode) } })
+    : null) ??
+  (typeof rxNormCode === 'string' && rxNormCode
+    ? await medicationCollection.findOne({ code: { $eq: rxNormCode } })
+    : null);
 
 const fillCaseNdc = async (remsCase: RemsCase, ndcCode: string) => {
   if (!remsCase.drugNdcCode && ndcCode) {

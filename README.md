@@ -137,6 +137,7 @@ Following are a list of modifiable paths:
 | MONGO_URL       | `mongodb://rems-user:pass@127.0.0.1:27017` | URL for the connection to the database, should be changed if not using the Mongo instructions above.                        |
 | PORT            | `8090`                                     | Port that this server should run on, change if there are conflicts with port usage.                                         |
 | RDA_VALIDITY_DAYS | `7`                                      | Validity of a REMS dispensing authorization in UTC calendar days.                                                          |
+| MOCK_PHARMACY_ENROLLMENT | `false` | Pre-enrolls the test pharmacy for Fabhalta and Spravato on startup and reset. |
 | RDA_IDENTIFIER_SYSTEM | `{RESOURCE_SERVER}/rda` | Identifier system for issued REMS dispensing authorizations. |
 | RESOURCE_SERVER | `http://localhost:8090`                    | Base URL of this server, should match with port.                                                                            |
 | SMART_ENDPOINT  | `http://localhost:4040/launch`             | Launch URL of associated SMART app, should be changed if not using the REMS Smart App.                                      |

@@ -1,0 +1,1328 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "SpravatoHealthcareSettingEnrollmentForm",
+  "name": "SpravatoHealthcareSettingEnrollmentForm",
+  "title": "Spravato REMS Healthcare Setting Enrollment Form",
+  "status": "draft",
+  "subjectType": ["Practitioner"],
+  "date": "2026-06-24",
+  "publisher": "REMS Prototype",
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/StructureDefinition/cqf-library",
+      "valueCanonical": "http://hl7.org/fhir/us/davinci-dtr/Library/SpravatoHealthcareSettingEnrollment-prepopulation"
+    }
+  ],
+  "item": [
+    {
+      "linkId": "1",
+      "text": "Setting Type",
+      "type": "choice",
+      "required": true,
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+          "valueExpression": {
+            "language": "text/cql",
+            "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".SettingType"
+          }
+        }
+      ],
+      "answerOption": [
+        {
+          "valueCoding": {
+            "code": "Outpatient",
+            "display": "Outpatient"
+          }
+        },
+        {
+          "valueCoding": {
+            "code": "Inpatient",
+            "display": "Inpatient"
+          }
+        }
+      ],
+      "initial": [
+        {
+          "valueCoding": {
+            "code": "Outpatient",
+            "display": "Outpatient"
+          }
+        }
+      ]
+    },
+    {
+      "linkId": "2",
+      "text": "Healthcare Setting Information",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "2.1",
+          "text": "Healthcare Setting Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".SettingName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.2",
+          "text": "Healthcare Setting Address 1",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".SettingAddressLine1"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.3",
+          "text": "Address Line 2",
+          "type": "string",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".SettingAddressLine2"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.4",
+          "text": "City",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".SettingCity"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.5",
+          "text": "State",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".SettingState"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.6",
+          "text": "ZIP",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".SettingZip"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.7",
+          "text": "Healthcare Setting Telephone Number",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".SettingPhone"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.8",
+          "text": "Healthcare Setting Website URL",
+          "type": "string",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".SettingWebsite"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.9",
+          "text": "DEA License Number (associated with the Healthcare Setting address)",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".SettingDEA"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.10",
+          "text": "Name of DEA License Holder (if different from Healthcare Setting Name)",
+          "type": "string"
+        },
+        {
+          "linkId": "2.11",
+          "text": "DEA License Expiration Date",
+          "type": "date",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".SettingDEAExpiration"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.eligibility",
+          "text": "As an Inpatient Healthcare Setting (with inpatient units, emergency department, etc.), your Inpatient Pharmacy, operating under the same Drug Enforcement Administration (DEA) license and physical location, will be considered certified once this form is completed/submitted. A separate pharmacy enrollment is not required.",
+          "type": "display",
+          "enableWhen": [
+            {
+              "question": "1",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Inpatient",
+                "display": "Inpatient"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "2.pilot",
+          "text": "In this pilot, complete the Patient Enrollment and Pharmacy Enrollment forms to finish the REMS case.",
+          "type": "display",
+          "enableWhen": [
+            {
+              "question": "1",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Inpatient",
+                "display": "Inpatient"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "3.1",
+      "text": "Outpatient Healthcare Setting Type",
+      "type": "choice",
+      "required": true,
+      "answerOption": [
+        {
+          "valueCoding": {
+            "code": "Mental Health Facility",
+            "display": "Mental Health Facility"
+          }
+        },
+        {
+          "valueCoding": {
+            "code": "Outpatient Clinic",
+            "display": "Outpatient Clinic"
+          }
+        },
+        {
+          "valueCoding": {
+            "code": "Independent Practice",
+            "display": "Independent Practice"
+          }
+        },
+        {
+          "valueCoding": {
+            "code": "Group Practice",
+            "display": "Group Practice"
+          }
+        },
+        {
+          "valueCoding": {
+            "code": "Hospital Outpatient Department (HOPD)",
+            "display": "Hospital Outpatient Department (HOPD)"
+          }
+        },
+        {
+          "valueCoding": {
+            "code": "Other",
+            "display": "Other"
+          }
+        }
+      ],
+      "repeats": true,
+      "enableWhen": [
+        {
+          "question": "1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Outpatient",
+            "display": "Outpatient"
+          }
+        }
+      ]
+    },
+    {
+      "linkId": "3.1.other",
+      "text": "Other outpatient healthcare setting type",
+      "type": "string",
+      "enableBehavior": "all",
+      "enableWhen": [
+        {
+          "question": "1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Outpatient",
+            "display": "Outpatient"
+          }
+        },
+        {
+          "question": "3.1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Other",
+            "display": "Other"
+          }
+        }
+      ]
+    },
+    {
+      "linkId": "3.2",
+      "text": "If your healthcare setting is an independent (private) practice, group practice, outpatient clinic, or HOPD, how does your practice intend to acquire SPRAVATO® for patients? (Select all that apply)",
+      "type": "choice",
+      "answerOption": [
+        {
+          "valueCoding": {
+            "code": "Patient-specific prescription delivered by a REMS-certified pharmacy",
+            "display": "By sending a patient-specific prescription for SPRAVATO® CIII (controlled substance) to a REMS-certified pharmacy, have that pharmacy deliver patient-name product to your practice, and follow all required State and Federal DEA laws and regulations."
+          }
+        },
+        {
+          "valueCoding": {
+            "code": "Bulk supply from a SPRAVATO REMS-qualified distributor",
+            "display": "By acquiring SPRAVATO® CIII (controlled substance) as bulk supply directly from a SPRAVATO® REMS-qualified distributor, and follow all required State and Federal DEA laws and regulations."
+          }
+        }
+      ],
+      "repeats": true,
+      "enableWhen": [
+        {
+          "question": "1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Outpatient",
+            "display": "Outpatient"
+          }
+        }
+      ]
+    },
+    {
+      "linkId": "3.3",
+      "text": "Inpatient Healthcare Setting Type",
+      "type": "choice",
+      "required": true,
+      "answerOption": [
+        {
+          "valueCoding": {
+            "code": "Hospital-Emergency Department",
+            "display": "Hospital-Emergency Department"
+          }
+        },
+        {
+          "valueCoding": {
+            "code": "Hospital-Inpatient",
+            "display": "Hospital-Inpatient"
+          }
+        },
+        {
+          "valueCoding": {
+            "code": "Mental Health Facility",
+            "display": "Mental Health Facility"
+          }
+        },
+        {
+          "valueCoding": {
+            "code": "Other",
+            "display": "Other"
+          }
+        }
+      ],
+      "repeats": true,
+      "enableWhen": [
+        {
+          "question": "1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Inpatient",
+            "display": "Inpatient"
+          }
+        }
+      ]
+    },
+    {
+      "linkId": "3.3.other",
+      "text": "Other inpatient healthcare setting type",
+      "type": "string",
+      "enableBehavior": "all",
+      "enableWhen": [
+        {
+          "question": "1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Inpatient",
+            "display": "Inpatient"
+          }
+        },
+        {
+          "question": "3.3",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Other",
+            "display": "Other"
+          }
+        }
+      ]
+    },
+    {
+      "linkId": "4",
+      "text": "Authorized Representative",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "4.0a",
+          "text": "Healthcare Setting Authorized Representative",
+          "type": "display",
+          "enableWhen": [
+            {
+              "question": "1",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Outpatient",
+                "display": "Outpatient"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "4.0b",
+          "text": "Healthcare Setting and Pharmacy Authorized Representative",
+          "type": "display",
+          "enableWhen": [
+            {
+              "question": "1",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Inpatient",
+                "display": "Inpatient"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "4.1",
+          "text": "First Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".RepresentativeFirstName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "4.2",
+          "text": "MI",
+          "type": "string",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".RepresentativeMiddleInitial"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "4.3",
+          "text": "Last Name",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".RepresentativeLastName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "4.4",
+          "text": "Credentials",
+          "type": "choice",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".RepresentativeCredentials"
+              }
+            }
+          ],
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Physician",
+                "display": "Physician"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Physician Assistant",
+                "display": "Physician Assistant"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Nurse",
+                "display": "Nurse"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Pharmacist",
+                "display": "Pharmacist"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Nurse Practitioner",
+                "display": "Nurse Practitioner"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Other",
+                "display": "Other"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "4.4.other",
+          "text": "Other credentials",
+          "type": "string",
+          "enableWhen": [
+            {
+              "question": "4.4",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Other",
+                "display": "Other"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "4.5",
+          "text": "Telephone Number",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".RepresentativePhone"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "4.6",
+          "text": "EXT",
+          "type": "string"
+        },
+        {
+          "linkId": "4.7",
+          "text": "Fax",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".RepresentativeFax"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "4.8",
+          "text": "Email Address",
+          "type": "string",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".RepresentativeEmail"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "5",
+      "text": "Alternate Contact",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "5.0a",
+          "text": "Healthcare Setting Alternate Contact",
+          "type": "display",
+          "enableWhen": [
+            {
+              "question": "1",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Outpatient",
+                "display": "Outpatient"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "5.0b",
+          "text": "Healthcare Setting and Pharmacy Alternate Contact",
+          "type": "display",
+          "enableWhen": [
+            {
+              "question": "1",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Inpatient",
+                "display": "Inpatient"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "5.1",
+          "text": "First Name",
+          "type": "string"
+        },
+        {
+          "linkId": "5.2",
+          "text": "Last Name",
+          "type": "string"
+        },
+        {
+          "linkId": "5.3",
+          "text": "Telephone Number",
+          "type": "string"
+        },
+        {
+          "linkId": "5.4",
+          "text": "EXT",
+          "type": "string"
+        },
+        {
+          "linkId": "5.5",
+          "text": "Fax",
+          "type": "string"
+        },
+        {
+          "linkId": "5.6",
+          "text": "Email Address",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "linkId": "6a",
+      "text": "Outpatient Authorized Representative Agreement",
+      "type": "group",
+      "enableWhen": [
+        {
+          "question": "1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Outpatient",
+            "display": "Outpatient"
+          }
+        }
+      ],
+      "item": [
+        {
+          "linkId": "6a.1",
+          "text": "I am the Authorized Representative designated by my healthcare setting to carry out the certification process and oversee implementation and coordinate the activities of the SPRAVATO® REMS. By signing this form, I agree, on behalf of the healthcare setting, to comply with all REMS requirements:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.2",
+          "text": "To become certified to dispense, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.3",
+          "text": "• Have a prescriber onsite during SPRAVATO® administration and monitoring.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.4",
+          "text": "• Have healthcare provider(s) and a pulse oximeter to monitor patients onsite.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.5",
+          "text": "• Review the SPRAVATO® Prescribing Information and REMS Program Overview.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.6",
+          "text": "• Enroll in the SPRAVATO® REMS by completing and submitting the Outpatient Healthcare Setting Enrollment Form.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.7",
+          "text": "• Establish processes and procedures to:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.8",
+          "text": "- Enroll the patient in the SPRAVATO® REMS.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.9",
+          "text": "- Counsel the patient on the requirement for enrollment, monitoring, and the risks of sedation, dissociation, respiratory depression and other changes in vital signs, and the need to have arrangements to safely leave the healthcare setting and not engage in potentially hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.10",
+          "text": "- Verify the patient is enrolled in the REMS before each administration.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.11",
+          "text": "- Verify SPRAVATO® is not dispensed for use outside the certified healthcare setting.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.12",
+          "text": "- Complete and submit the Patient Monitoring Form after each administration within 7 calendar days.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.13",
+          "text": "- Identify all staff involved in prescribing, dispensing, and administering SPRAVATO® and ensure they are trained on:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.14",
+          "text": "◦ Counseling the patient on the requirement for monitoring and risks of sedation, dissociation, respiratory depression, and other changes in vital signs, and the need to have arrangements to safely leave the healthcare setting and not engage in hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.15",
+          "text": "◦ Patient administration under the supervision of a healthcare provider.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.16",
+          "text": "◦ Monitoring for resolution of sedation, dissociation, respiratory depression using pulse oximetry and other changes in vital signs for a minimum of 2 hours.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.17",
+          "text": "Before treatment initiation, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.18",
+          "text": "• Counsel the patient on the requirement for monitoring for resolution of sedation, dissociation, respiratory depression, and other changes in vital signs, and on the need to have arrangements to safely leave the healthcare setting and not engage in potentially hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.19",
+          "text": "• Enroll the patient by completing and submitting the Patient Enrollment Form to the REMS.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.20",
+          "text": "Before administering, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.21",
+          "text": "• Counsel the patient on the requirement for monitoring for resolution of sedation, dissociation, respiratory depression, and other changes in vital signs, and the need to have arrangements to safely leave the healthcare setting and not engage in potentially hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.22",
+          "text": "• Verify the patient is enrolled in the REMS through the processes and procedures established as a requirement of the REMS.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.23",
+          "text": "During and after administering, for at least 2 hours, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.24",
+          "text": "• Assess the patient for administration of SPRAVATO® and resolution of sedation, dissociation, respiratory depression using pulse oximetry, and other changes in vital signs.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.25",
+          "text": "After administering, within 7 calendar days, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.26",
+          "text": "• Document and submit to the REMS using the Patient Monitoring Form.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.27",
+          "text": "To maintain certification to dispense, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.28",
+          "text": "• Have any new authorized representative enroll in the REMS by completing the Outpatient Healthcare Setting Enrollment Form.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.29",
+          "text": "At all times, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.30",
+          "text": "• Not dispense SPRAVATO® for use outside a certified healthcare setting.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.31",
+          "text": "• Not distribute, transfer, loan, or sell SPRAVATO®.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.32",
+          "text": "• Maintain records documenting staff’s completion of training.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.33",
+          "text": "• Maintain records that all processes and procedures are in place and are being followed.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.34",
+          "text": "• Maintain records of all shipments of SPRAVATO® received and dispensing information including patient name, dose, number of devices, and date administered.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.35",
+          "text": "• Comply with audits carried out by Janssen Pharmaceuticals, Inc., or a third party acting on behalf of Janssen Pharmaceuticals, Inc., to ensure that all processes and procedures are in place and are being followed.",
+          "type": "display"
+        },
+        {
+          "linkId": "6a.ack",
+          "text": "I acknowledge the agreement",
+          "type": "boolean",
+          "required": true
+        }
+      ]
+    },
+    {
+      "linkId": "6b",
+      "text": "Inpatient Authorized Representative Agreement",
+      "type": "group",
+      "enableWhen": [
+        {
+          "question": "1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Inpatient",
+            "display": "Inpatient"
+          }
+        }
+      ],
+      "item": [
+        {
+          "linkId": "6b.1",
+          "text": "I am the Authorized Representative designated by my healthcare setting to carry out the certification process and oversee implementation and coordinate the activities of the SPRAVATO® REMS. By signing this form, I agree, on behalf of the healthcare setting, to comply with all REMS requirements:",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.2",
+          "text": "To become certified to dispense, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.3",
+          "text": "• Have a prescriber onsite during SPRAVATO® administration and monitoring.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.4",
+          "text": "• Have healthcare provider(s) and a pulse oximeter to monitor patients onsite.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.5",
+          "text": "• Review the SPRAVATO® Prescribing Information and REMS Program Overview.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.6",
+          "text": "• Enroll in the SPRAVATO® REMS by completing and submitting the Inpatient Healthcare Setting Enrollment Form.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.7",
+          "text": "• Establish processes and procedures to counsel the patient on the requirement for monitoring and risks of sedation, dissociation, respiratory depression, and other changes in vital signs, and the need to have arrangements to safely leave the healthcare setting and not engage in potentially hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.8",
+          "text": "• Establish processes and procedures to verify SPRAVATO® is not dispensed for use outside the certified healthcare setting.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.9",
+          "text": "• Train all relevant staff involved in prescribing, dispensing, and administering SPRAVATO® on:",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.10",
+          "text": "- Counseling the patient on the requirement for monitoring. risks of sedation, dissociation, respiratory depression, and other changes in vital signs, and the need to have arrangements to safely leave the healthcare setting and not engage in potentially hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.11",
+          "text": "- Patient administration under the supervision of a healthcare provider.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.12",
+          "text": "- Monitoring for resolution of sedation, dissociation, respiratory depression using pulse oximetry and other changes in vital signs for a minimum of 2 hours.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.13",
+          "text": "Before administering, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.14",
+          "text": "• Counsel the patient on the requirement for monitoring for resolution of sedation, dissociation, respiratory depression, and other changes in vital signs, and the need to have arrangements to safely leave the healthcare setting and not engage in potentially hazardous activities.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.15",
+          "text": "During and after administering, for at least 2 hours, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.16",
+          "text": "• Assess the patient for administration of SPRAVATO® and resolution of sedation, dissociation, respiratory depression using pulse oximetry, and other changes in vital signs.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.17",
+          "text": "To maintain certification to dispense, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.18",
+          "text": "• Have any new authorized representative enroll in the REMS by completing the Inpatient Healthcare Setting Enrollment Form.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.19",
+          "text": "At all times, I will:",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.20",
+          "text": "• Not dispense SPRAVATO® for use outside a certified healthcare setting.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.21",
+          "text": "• Not distribute, transfer, loan or sell SPRAVATO® except to certified dispensers.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.22",
+          "text": "• Maintain records documenting staff’s completion of training.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.23",
+          "text": "• Maintain records that all processes and procedures are in place and are being followed.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.24",
+          "text": "• Maintain records of all shipments of SPRAVATO® received and dispensing information including patient name, dose, number of devices, and date administered.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.25",
+          "text": "• Comply with audits carried out by Janssen Pharmaceuticals, Inc. or third party acting on behalf of Janssen Pharmaceuticals, Inc. to ensure that all processes and procedures are in place and are being followed.",
+          "type": "display"
+        },
+        {
+          "linkId": "6b.ack",
+          "text": "I acknowledge the agreement",
+          "type": "boolean",
+          "required": true
+        }
+      ]
+    },
+    {
+      "linkId": "7",
+      "text": "Authorized Representative Signature",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "7.1",
+          "text": "Name (please print)",
+          "type": "string",
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".PrintedName"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "7.2",
+          "text": "Authorized Representative Signature",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "7.3",
+          "text": "Date",
+          "type": "date",
+          "required": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": {
+                "language": "text/cql",
+                "expression": "\"SpravatoHealthcareSettingEnrollmentPrepopulation\".SignatureDate"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "7.disclosure",
+      "text": "Janssen Pharmaceuticals, Inc. and its agents, including trusted vendors, may use, disclose, and share the site’s information (name, location, contact information) for purpose of the operations of the REMS, including releasing and disclosing the site’s information to the Food and Drug Administration (FDA), as necessary, and as otherwise required by law.",
+      "type": "display"
+    },
+    {
+      "linkId": "additional-settings",
+      "text": "Enroll additional healthcare settings",
+      "type": "boolean",
+      "enableWhen": [
+        {
+          "question": "1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Outpatient",
+            "display": "Outpatient"
+          }
+        }
+      ]
+    },
+    {
+      "linkId": "8",
+      "text": "Additional Healthcare Settings",
+      "type": "group",
+      "repeats": true,
+      "enableWhen": [
+        {
+          "question": "1",
+          "operator": "=",
+          "answerCoding": {
+            "code": "Outpatient",
+            "display": "Outpatient"
+          }
+        },
+        {
+          "question": "additional-settings",
+          "operator": "=",
+          "answerBoolean": true
+        }
+      ],
+      "item": [
+        {
+          "linkId": "8.1",
+          "text": "Authorized Representative First Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "8.2",
+          "text": "MI",
+          "type": "string"
+        },
+        {
+          "linkId": "8.3",
+          "text": "Authorized Representative Last Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "linkId": "8.4",
+          "text": "Authorized Representative Email",
+          "type": "string"
+        },
+        {
+          "linkId": "8.5",
+          "text": "Additional Healthcare Setting Information",
+          "type": "group",
+          "item": [
+            {
+              "linkId": "8.5.1",
+              "text": "Healthcare Setting Name",
+              "type": "string",
+              "required": true
+            },
+            {
+              "linkId": "8.5.2",
+              "text": "Healthcare Setting Address 1",
+              "type": "string",
+              "required": true
+            },
+            {
+              "linkId": "8.5.3",
+              "text": "Address Line 2",
+              "type": "string"
+            },
+            {
+              "linkId": "8.5.4",
+              "text": "City",
+              "type": "string",
+              "required": true
+            },
+            {
+              "linkId": "8.5.5",
+              "text": "State",
+              "type": "string",
+              "required": true
+            },
+            {
+              "linkId": "8.5.6",
+              "text": "ZIP",
+              "type": "string",
+              "required": true
+            },
+            {
+              "linkId": "8.5.7",
+              "text": "Healthcare Setting Telephone Number",
+              "type": "string",
+              "required": true
+            },
+            {
+              "linkId": "8.5.8",
+              "text": "Healthcare Setting Website URL",
+              "type": "string"
+            },
+            {
+              "linkId": "8.5.9",
+              "text": "DEA License Number (associated with the Healthcare Setting address)",
+              "type": "string",
+              "required": true
+            },
+            {
+              "linkId": "8.5.10",
+              "text": "Name of DEA License Holder (if different from Healthcare Setting Name)",
+              "type": "string"
+            },
+            {
+              "linkId": "8.5.11",
+              "text": "DEA License Expiration Date",
+              "type": "date",
+              "required": true
+            }
+          ]
+        },
+        {
+          "linkId": "8.6",
+          "text": "Healthcare Setting Type",
+          "type": "choice",
+          "required": true,
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Mental Health Facility",
+                "display": "Mental Health Facility"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Outpatient Clinic",
+                "display": "Outpatient Clinic"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Independent Practice",
+                "display": "Independent Practice"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Group Practice",
+                "display": "Group Practice"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Hospital Outpatient Department (HOPD)",
+                "display": "Hospital Outpatient Department (HOPD)"
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Other",
+                "display": "Other"
+              }
+            }
+          ],
+          "repeats": true
+        },
+        {
+          "linkId": "8.6.other",
+          "text": "Other healthcare setting type",
+          "type": "string",
+          "enableWhen": [
+            {
+              "question": "8.6",
+              "operator": "=",
+              "answerCoding": {
+                "code": "Other",
+                "display": "Other"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "8.7",
+          "text": "If your healthcare setting is an independent (private) practice, group practice, outpatient clinic, or HOPD, how does your practice intend to acquire SPRAVATO® for patients? (Select all that apply)",
+          "type": "choice",
+          "answerOption": [
+            {
+              "valueCoding": {
+                "code": "Patient-specific prescription delivered by a REMS-certified pharmacy",
+                "display": "By sending a patient-specific prescription for SPRAVATO® CIII (controlled substance) to a REMS-certified pharmacy, have that pharmacy deliver patient-name product to your practice, and follow all required State and Federal DEA laws and regulations."
+              }
+            },
+            {
+              "valueCoding": {
+                "code": "Bulk supply from a SPRAVATO REMS-qualified distributor",
+                "display": "By acquiring SPRAVATO® CIII (controlled substance) as bulk supply directly from a SPRAVATO® REMS-qualified distributor, and follow all required State and Federal DEA laws and regulations."
+              }
+            }
+          ],
+          "repeats": true
+        },
+        {
+          "linkId": "8.8",
+          "text": "Additional Alternate Contact Information",
+          "type": "group",
+          "item": [
+            {
+              "linkId": "8.8.1",
+              "text": "First Name",
+              "type": "string"
+            },
+            {
+              "linkId": "8.8.2",
+              "text": "Last Name",
+              "type": "string"
+            },
+            {
+              "linkId": "8.8.3",
+              "text": "Telephone Number",
+              "type": "string"
+            },
+            {
+              "linkId": "8.8.4",
+              "text": "EXT",
+              "type": "string"
+            },
+            {
+              "linkId": "8.8.5",
+              "text": "Fax",
+              "type": "string"
+            },
+            {
+              "linkId": "8.8.6",
+              "text": "Email Address",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "enableBehavior": "all"
+    }
+  ]
+}

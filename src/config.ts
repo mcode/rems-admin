@@ -28,6 +28,9 @@ export default {
   },
   database: {
     selected: 'mongo',
+    get mockPharmacyEnrollment() {
+      return env.get('MOCK_PHARMACY_ENROLLMENT').default('false').asBool();
+    },
     mongoConfig: {
       location: env.get('MONGO_URL').asString(),
       db_name: env.get('MONGO_DB_NAME').asString(),
