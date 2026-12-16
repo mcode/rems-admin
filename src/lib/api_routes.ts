@@ -36,7 +36,7 @@ router.post('/remsCase/deleteOne', async (req: Request, res: Response) => {
               num => num !== req.body.data.params?.case_number
             )
           },
-          { new: true }
+          { returnDocument: 'after' }
         );
       }
     });

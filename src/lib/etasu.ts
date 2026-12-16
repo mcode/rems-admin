@@ -23,7 +23,7 @@ import {
   QuestionnaireResponse,
   QuestionnaireResponseItem
 } from 'fhir/r4';
-import { FilterQuery, Types } from 'mongoose';
+import { QueryFilter, Types } from 'mongoose';
 import {
   pharmacyNpiItems,
   casePharmacyEnrollmentId,
@@ -49,8 +49,8 @@ router.get('/met/:caseId', async (req: Request, res: Response) => {
 });
 
 export const getCaseInfo = async (
-  remsCaseSearchDict: FilterQuery<RemsCase>,
-  medicationSearchDict: FilterQuery<Medication>
+  remsCaseSearchDict: Partial<RemsCase>,
+  medicationSearchDict: QueryFilter<Medication>
 ): Promise<Pick<
   RemsCase,
   | 'status'
@@ -212,7 +212,7 @@ export async function readCompletedPharmacyEnrollments(
     )
     .map(requirement => requirement.name);
   if (!requirements.length || (!pharmacy.reference && !pharmacy.npis.length)) return [];
-  const filters: FilterQuery<MetRequirements>[] = [];
+  const filters: QueryFilter<MetRequirements>[] = [];
   if (pharmacy.reference) filters.push({ stakeholderId: pharmacy.reference });
   if (pharmacy.npis.length) filters.push({ pharmacyNpi: { $in: pharmacy.npis } });
   const enrollments = await metRequirementsCollection
@@ -223,7 +223,7 @@ export async function readCompletedPharmacyEnrollments(
       $or: filters
     })
     .exec();
-  const caseIdentity = remsCase && casePharmacyEnrollmentId(remsCase.id);
+  const caseIdentity = remsCase && casePharmacyEnrollmentId(String(remsCase._id));
   return enrollments.filter(
     enrollment =>
       (!isCasePharmacyEnrollment(enrollment.stakeholderId) ||
@@ -263,7 +263,7 @@ export async function attachPharmacyEnrollments(
     const snapshot = metRequirementSnapshot(enrollment);
     if (index < 0) remsCase.metRequirements.push(snapshot);
     else remsCase.metRequirements[index] = snapshot;
-    linked.add(enrollment.id);
+    linked.add(String(enrollment._id));
   }
   if (!linked.size) return remsCase;
 
@@ -350,7 +350,7 @@ async function registerCaseOnRequirements(remsCase: RemsCase) {
     const metRequirement = await metRequirementsCollection.findByIdAndUpdate(
       requirement.metRequirementId,
       { $addToSet: { case_numbers: remsCase.case_number } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (metRequirement?.completed && !requirement.completed) {
       await remsCaseCollection.updateOne(
@@ -550,7 +550,7 @@ export const createNewOrderSignRemsCase = async (
           requirementDescription: requirement.description
         }
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     pushMetRequirements(metRequirement, snapshot);
   }
@@ -597,7 +597,7 @@ export const createNewOrderSignRemsCase = async (
         originatingFhirServer
       }
     },
-    { upsert: true, new: true, includeResultMetadata: true }
+    { upsert: true, returnDocument: 'after', includeResultMetadata: true }
   );
   if (!remsCase) {
     throw new Error('Could not create the REMS case');
@@ -1040,7 +1040,7 @@ async function completeOrderSignCaseRequirement(
   await metRequirementsCollection.findOneAndUpdate(
     key,
     { $setOnInsert: { requirementDescription: requirement.description } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
   await metRequirementsCollection.updateOne(
     {

@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import { Coding, GuidanceResponse, Patient } from 'fhir/r4';
 import { isPlainObject } from 'lodash';
-import type { FilterQuery, Types } from 'mongoose';
+import type { QueryFilter, Types } from 'mongoose';
 import config from '../config';
 import { MedicationDispensingDenialReason } from '../fhir/dispensingAuthorizationCodes';
 import {
@@ -287,7 +287,7 @@ async function saveAuthorizationInRemsCase(
   }
 }
 
-function matchRemsCaseDispensingFields(remsCase: RemsCaseSnapshot): FilterQuery<RemsCase> {
+function matchRemsCaseDispensingFields(remsCase: RemsCaseSnapshot): QueryFilter<RemsCase> {
   // Compare stored values directly so Mongoose cannot recast identifiers on imported cases.
   const fields = ['drugCode', 'drugNdcCode', 'currentPrescriberId', 'currentPharmacyId'] as const;
   const unchangedFields = fields.map(field => ({
