@@ -1,4 +1,4 @@
-FROM node:24-alpine
+FROM node:24.24.0-alpine3.25
 WORKDIR /rems-admin
 
 ARG PORT=8090
@@ -8,8 +8,7 @@ ARG FRONTEND_PORT=9090
 ENV FRONTEND_PORT=${FRONTEND_PORT}
 
 COPY --chown=node:node . .
-RUN apk upgrade --no-cache zlib \
-    && npm install --global npm@11.21.2 \
+RUN npm install --global npm@11.21.2 \
     && npm install
 
 WORKDIR /rems-admin/frontend
