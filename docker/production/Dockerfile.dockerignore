@@ -1,0 +1,9 @@
+.git
+**/.git
+**/.env
+**/.env.*
+**/.DS_Store
+**/.npmrc
+**/node_modules
+**/dist
+**/*.tsbuildinfo
