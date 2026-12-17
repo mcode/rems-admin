@@ -73,9 +73,9 @@ describe('REMSServer class', () => {
     const listen = sinon.spy(server.app, 'listen');
     const callback = sinon.fake();
     // Start listening on a port and pass the callback through
-    const serverListen = server.listen({ port: 3000 }, callback);
+    const serverListen = server.listen({ port: 0 }, callback);
     expect(listen.calledOnce).to.be.true;
-    expect(listen.getCall(0).args[0]).to.equal(3000);
+    expect(listen.getCall(0).args[0]).to.equal(0);
     expect(listen.getCall(0).args[1]).to.equal(callback);
     serverListen.close();
   });

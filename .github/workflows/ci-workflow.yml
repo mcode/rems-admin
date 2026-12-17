@@ -39,20 +39,6 @@ jobs:
       with:
         node-version: ${{ matrix.node-version }}
 
-    - name: Use native MongoDB on Apple Silicon
-      if: runner.os == 'macOS' && runner.arch == 'ARM64'
-      run: echo "MONGOMS_VERSION=8.0.38" >> "$GITHUB_ENV"
-        
-    - name: Install OpenSSL 1.1 on Ubuntu
-      if: matrix.os == 'ubuntu-latest'
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y libssl1.1 || {
-          # Fallback for newer Ubuntu versions
-          wget http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_amd64.deb
-          sudo dpkg -i libssl1.1_1.1.1f-1ubuntu2_amd64.deb
-        }
-        
     - run: npm install
     - run: git submodule update --init
     - run: npm test
