@@ -1,5 +1,4 @@
 import axios from 'axios';
-import fhirpath from 'fhirpath';
 import { FhirUtilities } from '../fhir/utilities';
 import ValueSetModel from './schemas/resources/ValueSet';
 import { Library, ValueSet } from 'fhir/r4';
@@ -59,12 +58,16 @@ class VsacCache {
    * @returns a Set that includes all of the ValueSet urls found in the Library
    */
   collectLibraryValueSets(library: Library) {
-    // ensure only unique values
-    const result = fhirpath.evaluate(
-      library,
-      'Library.dataRequirement.codeFilter.valueSet'
-    ) as any[];
-    return new Set(result);
+    const valueSets = new Set<string>();
+    if (library.resourceType !== 'Library') return valueSets;
+
+    for (const requirement of library.dataRequirement ?? []) {
+      for (const filter of requirement?.codeFilter ?? []) {
+        const valueSet = filter?.valueSet;
+        if (typeof valueSet === 'string') valueSets.add(valueSet);
+      }
+    }
+    return valueSets;
   }
 
   /**
