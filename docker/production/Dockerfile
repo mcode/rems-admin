@@ -23,6 +23,8 @@ COPY docker/production/vite.config.mjs ./vite.production.config.mjs
 RUN ./node_modules/.bin/vite build --config vite.production.config.mjs
 
 FROM node-base AS runtime-files
+RUN --mount=type=secret,id=apk-ca,target=/etc/ssl/certs/ca-certificates.crt,mode=0444 \
+    apk add --no-cache --upgrade 'busybox>=1.38.0-r10' 'busybox-binsh>=1.38.0-r10' 'ssl_client>=1.38.0-r10'
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
     /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 
