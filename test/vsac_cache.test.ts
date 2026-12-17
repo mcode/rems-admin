@@ -38,6 +38,21 @@ describe('VsacCache', () => {
     );
   });
 
+  it('should collect each Library ValueSet once and skip missing filters', () => {
+    const canonical = 'http://example.org/ValueSet/review|1.0';
+    const resource: Library = {
+      ...library,
+      dataRequirement: [
+        { type: 'Patient' },
+        { type: 'Observation', codeFilter: [{ path: 'code' }, { valueSet: canonical }] },
+        { type: 'Condition', codeFilter: [{ valueSet: canonical }] }
+      ]
+    };
+
+    expect(client.collectLibraryValueSets(resource)).to.deep.equal(new Set([canonical]));
+    expect(client.collectLibraryValueSets({ ...resource, dataRequirement: undefined })).to.be.empty;
+  });
+
   it('should be able to cache ValueSets in Library Resources', async function () {
     const mockRequest = nock('http://cts.nlm.nih.gov/fhir');
 
