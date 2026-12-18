@@ -30,7 +30,14 @@ ENV PORT=${PORT}
 ARG FRONTEND_PORT=9090
 ENV FRONTEND_PORT=${FRONTEND_PORT}
 
-COPY --from=dependencies /rems-admin/ ./
+COPY --from=dependencies /rems-admin/package.json ./
+# The FHIR package declares tools and a key converter that Admin does not use at runtime.
+COPY --from=dependencies \
+    --exclude=snyk --exclude=.bin/snyk \
+    --exclude=eslint --exclude=.bin/eslint --exclude=@humanwhocodes \
+    --exclude=jwk-to-pem \
+    /rems-admin/node_modules/ ./node_modules/
+COPY --from=dependencies /rems-admin/frontend/ ./frontend/
 COPY .env tsconfig.json dockerRunnerProd.sh ./
 COPY src ./src
 
