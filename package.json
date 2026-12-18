@@ -12,6 +12,7 @@
     "doc": "doc"
   },
   "scripts": {
+    "build": "tsc --rootDir src",
     "develop": "node dist/scripts/develop.js",
     "start": "ts-node-dev --inspect=8091 src/scripts/serve.ts",
     "test": "mocha",
@@ -84,6 +85,7 @@
       "glob": "^14.0.6",
       "mongodb": "$mongodb",
       "jsonwebtoken": "^9.0.3",
+      "jwk-to-pem": "3.0.0",
       "passport": "^0.6.0",
       "superagent": "^10.4.2",
       "validator": "^13.15.35"
