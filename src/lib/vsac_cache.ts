@@ -1,30 +1,26 @@
 import axios from 'axios';
+import type { Library, ValueSet } from 'fhir/r4';
 import { FhirUtilities } from '../fhir/utilities';
 import ValueSetModel from './schemas/resources/ValueSet';
-import { Library, ValueSet } from 'fhir/r4';
 
-interface ValueSetMapEntry {
+const VSAC_VALUE_SET_BASE_URL = new URL('https://cts.nlm.nih.gov/fhir/ValueSet/');
+const FHIR_ID_PATTERN = /^[A-Za-z0-9.-]{1,64}$/;
+
+interface ValueSetDownloadResult {
   valueSet?: ValueSet;
   cached?: boolean;
-  error?: any;
+  error?: string;
 }
+
 class VsacCache {
   cacheDir: string;
   apiKey: string;
-  baseUrl: string[];
   onlyVsac: boolean;
   base_version: string;
 
-  constructor(
-    cacheDir: string,
-    apiKey: string,
-    baseUrl = ['http://cts.nlm.nih.gov/fhir/', 'https://cts.nlm.nih.gov/fhir/'],
-    onlyVsac = false,
-    base_version = '4_0_0'
-  ) {
+  constructor(cacheDir: string, apiKey: string, onlyVsac = false, base_version = '4_0_0') {
     this.cacheDir = cacheDir;
     this.apiKey = apiKey;
-    this.baseUrl = baseUrl;
     this.onlyVsac = onlyVsac;
     this.base_version = base_version;
   }
@@ -121,7 +117,7 @@ class VsacCache {
     if (forceReload || !isVsCached) {
       const vs = await this.downloadValueSet(idOrUrl);
       if (vs.error) {
-        console.log('Error Downloading ', idOrUrl, typeof vs.error);
+        console.warn(vs.error);
       } else if (vs.valueSet) {
         await this.storeValueSet(this.getValueSetId(idOrUrl), vs.valueSet);
         vs.cached = true;
@@ -132,50 +128,19 @@ class VsacCache {
     }
   }
 
-  /**
-   *
-   * @param idOrUrl the url to download
-   * @returns Map that contains results url: {ValueSet, error}
-   */
-  async downloadValueSet(idOrUrl: string) {
-    const retValue: ValueSetMapEntry = {};
-    const vsUrl = this.gtValueSetURL(idOrUrl);
-    const headers: any = {
-      Accept: 'application/json+fhir'
-    };
-    let isVsac = false;
-    // this will only add headers to vsac urls
-    const isBaseUrlVsac = this.baseUrl.find(str => vsUrl.startsWith(str));
-    if (isBaseUrlVsac) {
-      headers['Authorization'] =
-        'Basic ' + Buffer.from('API key:' + this.apiKey).toString('base64');
-      isVsac = true;
+  async downloadValueSet(idOrUrl: string): Promise<ValueSetDownloadResult> {
+    try {
+      const { data } = await axios.request<ValueSet>({
+        headers: { Accept: 'application/json+fhir' },
+        ...this.buildValueSetRequest(idOrUrl)
+      });
+      return { valueSet: data };
+    } catch (error) {
+      // Axios errors can contain the API key and the original request URL.
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      const statusSuffix = status ? ` (HTTP ${status})` : '';
+      return { error: `ValueSet request failed${statusSuffix}` };
     }
-    // this will try to download ValueSets that are not in vsac as well based on the
-    // canonical url passed in.
-    let url = vsUrl;
-    if (isBaseUrlVsac) {
-      url = vsUrl + '/$expand';
-    }
-    // axios cleanup
-    await process.nextTick(() => {
-      const v = 1;
-      return v;
-    });
-    if ((this.onlyVsac && isVsac) || !this.onlyVsac) {
-      try {
-        const vs = await axios.get(url, {
-          headers: headers
-        });
-        retValue.valueSet = vs.data;
-      } catch (error: any) {
-        retValue.error = error;
-      }
-    } else {
-      retValue.error = 'Cannot download non VSAC ValueSets: ' + url;
-    }
-
-    return retValue;
   }
 
   /**
@@ -217,20 +182,6 @@ class VsacCache {
   }
 
   /**
-   *
-   * @param idOrUrl the url to cache
-   * @returns identifier used to cache the vs
-   */
-  gtValueSetURL(idOrUrl: string) {
-    // is this a url or an id
-    if (idOrUrl.startsWith('http://') || idOrUrl.startsWith('https://')) {
-      return idOrUrl;
-    }
-    let path = `${this.baseUrl[0]}/ValueSet/${idOrUrl}`;
-    path = path.replace('//', '/');
-    return path;
-  }
-  /**
    * Clear all of the cached ValueSets
    * This currently does not work since merging and updating to use TingoDB.  Drop collection in TingoDB is broken
    *
@@ -243,6 +194,37 @@ class VsacCache {
       console.error(e);
     }
   }
+
+  private buildValueSetRequest(idOrUrl: string) {
+    const url = FHIR_ID_PATTERN.test(idOrUrl)
+      ? new URL(idOrUrl, VSAC_VALUE_SET_BASE_URL)
+      : new URL(idOrUrl);
+    if (url.username || url.password || !['http:', 'https:'].includes(url.protocol)) {
+      throw new Error('Invalid ValueSet URL');
+    }
+
+    if (url.hostname !== VSAC_VALUE_SET_BASE_URL.hostname) {
+      if (this.onlyVsac) throw new Error('Cannot download non-VSAC ValueSets');
+      return { url: url.href };
+    }
+
+    return {
+      url: buildVsacExpansionUrl(url),
+      auth: { username: 'apikey', password: this.apiKey },
+      maxRedirects: 0
+    };
+  }
+}
+
+function buildVsacExpansionUrl(url: URL) {
+  const basePath = VSAC_VALUE_SET_BASE_URL.pathname;
+  const id = url.pathname.slice(basePath.length).replace(/\/$/, '');
+  if (url.port || !url.pathname.startsWith(basePath) || !FHIR_ID_PATTERN.test(id)) {
+    throw new Error('Invalid VSAC ValueSet URL');
+  }
+
+  // FHIR identifiers may use HTTP. Send credentials only to the fixed HTTPS endpoint.
+  return new URL(`${id}/$expand${url.search}`, VSAC_VALUE_SET_BASE_URL).href;
 }
 
 export default VsacCache;
