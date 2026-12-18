@@ -1,12 +1,10 @@
 #!/bin/sh
 
-cd frontend
-( npm run start ) & SERVER_PID=$!
+(cd frontend && exec node --run start) &
+frontend_pid=$!
 
-cd ..
-( npm run start ) & BACKEND_SERVER_PID=$!
+node --run start &
+backend_pid=$!
 
-# Handle application background process exiting
-wait $SERVER_PID $BACKEND_SERVER_PID
-EXIT_CODE=$?
-echo "application exited with exit code $EXIT_CODE..."
+wait "$frontend_pid" "$backend_pid"
+echo "application exited with exit code $?..."

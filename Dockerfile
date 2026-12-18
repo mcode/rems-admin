@@ -1,20 +1,42 @@
-FROM node:24.24.0-alpine3.25
-WORKDIR /rems-admin
+FROM node:24.24.0-alpine3.25 AS dependencies
+RUN npm install --global npm@11.21.2
 
+WORKDIR /rems-admin
+COPY package*.json ./
+RUN npm install
+
+WORKDIR /rems-admin/frontend
+COPY frontend/package*.json ./
+# The frontend starts with Vite. Leave lint tools out of the image.
+RUN npm pkg delete \
+        devDependencies.@eslint/js \
+        devDependencies.eslint \
+        devDependencies.eslint-plugin-react-hooks \
+        devDependencies.eslint-plugin-react-refresh \
+        devDependencies.globals \
+        devDependencies.typescript-eslint \
+    && npm install
+
+FROM alpine:3.25
+RUN --mount=type=secret,id=build_ca,target=/etc/ssl/certs/ca-certificates.crt \
+    apk add --no-cache libstdc++ libatomic \
+    && apk upgrade --no-cache busybox busybox-binsh ssl_client
+COPY --from=dependencies /usr/local/bin/node /usr/local/bin/
+
+WORKDIR /rems-admin
 ARG PORT=8090
 ENV PORT=${PORT}
 
 ARG FRONTEND_PORT=9090
 ENV FRONTEND_PORT=${FRONTEND_PORT}
 
-COPY --chown=node:node . .
-RUN npm install --global npm@11.21.2 \
-    && npm install
+COPY --from=dependencies /rems-admin/ ./
+COPY .env tsconfig.json dockerRunnerProd.sh ./
+COPY src ./src
 
-WORKDIR /rems-admin/frontend
-RUN npm install
-
-WORKDIR /rems-admin
+COPY frontend/index.html frontend/tsconfig*.json frontend/vite.config.ts ./frontend/
+COPY frontend/public ./frontend/public
+COPY frontend/src ./frontend/src
 
 EXPOSE 8090
 EXPOSE 8095
@@ -22,4 +44,4 @@ EXPOSE 9090
 EXPOSE 9095
 
 HEALTHCHECK --interval=45s --start-period=60s --timeout=10m --retries=10 CMD (wget --no-verbose --tries=1 --spider http://localhost:${PORT} && wget --no-verbose --tries=1 --spider http://localhost:${FRONTEND_PORT}) || exit 1
-CMD ./dockerRunnerProd.sh
+CMD ["./dockerRunnerProd.sh"]
