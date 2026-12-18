@@ -1,25 +1,25 @@
+import { expect } from 'chai';
+import type { Library } from 'fhir/r4';
+import nock from 'nock';
 import VsacCache from '../src/lib/vsac_cache';
+import ValueSetModel from '../src/lib/schemas/resources/ValueSet';
 import libraryJson from './fixtures/library.json';
 import questionnaire from './fixtures/questionnaire.json';
-import nock from 'nock';
-import ValueSetModel from '../src/lib/schemas/resources/ValueSet';
-import { expect } from 'chai';
-import { Library } from 'fhir/r4';
 
+const testApiKey = 'test-key';
 const library: Library = JSON.parse(JSON.stringify(libraryJson));
-const generateValueset = (idOrUrl: string) => {
-  return { resourceType: 'ValueSet', id: idOrUrl };
-};
+
+function createValueSet(id: string) {
+  return { resourceType: 'ValueSet', id };
+}
+
 describe('VsacCache', () => {
-  const client = new VsacCache('./tmp', '2c1d55c3-3484-4902-b645-25f3a4974ce6');
+  const client = new VsacCache('./tmp', testApiKey);
 
   beforeEach(async () => {
     await ValueSetModel.deleteMany({});
     client.onlyVsac = false;
   });
-
-  // need to mock the server endpoints to we do not require hitting
-  // the server for CI testing with someones api credentials
 
   it('should be able to collect valueset references from Library Resources', async () => {
     const valueSets = client.collectLibraryValueSets(library);
@@ -53,49 +53,35 @@ describe('VsacCache', () => {
     expect(client.collectLibraryValueSets({ ...resource, dataRequirement: undefined })).to.be.empty;
   });
 
-  it('should be able to cache ValueSets in Library Resources', async function () {
-    const mockRequest = nock('http://cts.nlm.nih.gov/fhir');
+  it('should fetch HTTP VSAC references over HTTPS and cache the ValueSets', async () => {
+    const vsacMock = nock('https://cts.nlm.nih.gov');
+    const valueSetUrls = client.collectLibraryValueSets(library);
+    for (const url of valueSetUrls) {
+      const id = client.getValueSetId(url);
+      vsacMock
+        .get(`/fhir/ValueSet/${id}/$expand`)
+        .basicAuth({ user: 'apikey', pass: testApiKey })
+        .reply(200, createValueSet(id));
+    }
 
-    mockRequest
-      .get('/ValueSet/2.16.840.1.113762.1.4.1219.85/$expand')
-      .reply(200, generateValueset('2.16.840.1.113762.1.4.1219.85'));
-    mockRequest
-      .get('/ValueSet/2.16.840.1.113762.1.4.1219.35/$expand')
-      .reply(200, generateValueset('2.16.840.1.113762.1.4.1219.35'));
+    await client.cacheLibrary(library);
 
-    const valueSets = client.collectLibraryValueSets(library);
-    valueSets.forEach(async function (vs) {
-      expect(await client.isCached(vs)).to.be.false;
-    });
-
-    try {
-      await client.cacheLibrary(library);
-      valueSets.forEach(async vs => {
-        expect(await client.isCached(vs)).to.be.true;
-      });
-    } finally {
-      mockRequest.done();
+    vsacMock.done();
+    for (const url of valueSetUrls) {
+      expect(await client.isCached(url)).to.have.property('id', client.getValueSetId(url));
     }
   });
 
-  it('should be able to cache ValueSet in Questionnaire Resources', async () => {
-    const mockRequest = nock('http://terminology.hl7.org/');
-    mockRequest
-      .get('/ValueSet/yes-no-unknown-not-asked')
-      .reply(200, generateValueset('yes-no-unknown-not-asked'));
+  it('should cache non-VSAC questionnaire ValueSets without sending credentials', async () => {
+    const id = 'yes-no-unknown-not-asked';
+    const terminologyMock = nock('http://terminology.hl7.org', { badheaders: ['authorization'] })
+      .get(`/ValueSet/${id}`)
+      .reply(200, createValueSet(id));
 
-    const valueSets = client.collectQuestionnaireValueSets(questionnaire);
-    valueSets.forEach(async vs => {
-      expect(await client.isCached(vs)).to.be.false;
-    });
-    try {
-      await client.cacheQuestionnaireItems(questionnaire);
-      valueSets.forEach(async vs => {
-        expect(await client.isCached(vs)).to.be.true;
-      });
-    } finally {
-      mockRequest.done();
-    }
+    await client.cacheQuestionnaireItems(questionnaire);
+
+    terminologyMock.done();
+    expect(await client.isCached(id)).to.have.property('id', id);
   });
 
   it.skip('should be not load ValueSets already cached unless forced', async () => {
@@ -104,7 +90,7 @@ describe('VsacCache', () => {
 
     mockRequest
       .get('/ValueSet/yes-no-unknown-not-asked')
-      .reply(200, generateValueset('yes-no-unknown-not-asked'));
+      .reply(200, createValueSet('yes-no-unknown-not-asked'));
     try {
       client.collectQuestionnaireValueSets(questionnaire);
       expect(await client.isCached(vs)).to.be.false;
@@ -114,14 +100,14 @@ describe('VsacCache', () => {
 
       mockRequest
         .get('/ValueSet/yes-no-unknown-not-asked')
-        .reply(200, generateValueset('yes-no-unknown-not-asked'));
+        .reply(200, createValueSet('yes-no-unknown-not-asked'));
       let update = await client.downloadAndCacheValueSet(vs);
 
       expect(update).to.be.undefined;
 
       mockRequest
         .get('/ValueSet/yes-no-unknown-not-asked')
-        .reply(200, generateValueset('yes-no-unknown-not-asked'));
+        .reply(200, createValueSet('yes-no-unknown-not-asked'));
       update = await client.downloadAndCacheValueSet(vs, true);
 
       expect(update).to.be.true;
