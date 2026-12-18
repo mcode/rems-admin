@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { ndcQueryValues } from '../lib/ndc';
 import { Router, Request, Response } from 'express';
 import { remsCaseCollection, medicationCollection, RemsCase } from '../fhir/models';
@@ -164,7 +165,7 @@ const handleRemsRequest = async (message: any, res: Response) => {
     // If all requirements met, approve
     if (outstandingRequirements.length === 0) {
       logger.info('All requirements met - APPROVING');
-      const authNumber = `RDA${Math.floor(Math.random() * 10000000)}`;
+      const authNumber = `RDA${randomInt(10_000_000)}`;
       const today = new Date();
       const expirationDate = new Date(today);
       expirationDate.setDate(expirationDate.getDate() + 7);
