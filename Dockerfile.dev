@@ -12,7 +12,7 @@ RUN npm install --global npm@11.21.2 \
     && chown node:node /rems-admin
 
 USER node
-RUN mkdir -p logs && npm install
+RUN npm install
 
 WORKDIR /rems-admin/frontend
 RUN npm install
