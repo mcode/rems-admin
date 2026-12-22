@@ -46,6 +46,7 @@ EXPOSE 8095
 EXPOSE 9090
 EXPOSE 9095
 
+USER node
 HEALTHCHECK --interval=45s --start-period=60s --timeout=10m --retries=10 \
     CMD ["node", "dockerRunnerProd.cjs", "healthcheck"]
 CMD ["node", "dockerRunnerProd.cjs"]

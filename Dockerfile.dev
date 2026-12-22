@@ -9,7 +9,10 @@ ENV FRONTEND_PORT=${FRONTEND_PORT}
 
 COPY --chown=node:node . .
 RUN npm install --global npm@11.21.2 \
-    && npm install
+    && chown node:node /rems-admin
+
+USER node
+RUN mkdir -p logs && npm install
 
 WORKDIR /rems-admin/frontend
 RUN npm install
