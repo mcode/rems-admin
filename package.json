@@ -35,7 +35,7 @@
     "dotenv": "^16.3.1",
     "env-var": "^7.3.1",
     "express": "^4.17.1",
-    "glob": "^14.0.6",
+    "glob": "^15.0.10",
     "lodash": "^4.17.19",
     "moment": "^2.24.0",
     "moment-timezone": "^0.5.40",
@@ -82,7 +82,7 @@
     "@projecttacoma/node-fhir-server-core": {
       "@hapi/bourne": "^3.0.0",
       "eslint": "^8.57.1",
-      "glob": "^14.0.6",
+      "glob": "$glob",
       "mongodb": "$mongodb",
       "jsonwebtoken": "^9.0.3",
       "jwk-to-pem": "3.0.0",
@@ -94,8 +94,8 @@
       "superagent": "^10.4.2"
     },
     "mocha": {
-      "glob": "^14.0.6",
-      "minimatch": "^11.0.8"
+      "glob": "15.0.10",
+      "minimatch": "11.0.22"
     },
     "simple-update-notifier@1.1.0": {
       "semver": "^7.5.2"
@@ -103,6 +103,7 @@
     "rimraf": {
       ".": "4.4.1",
       "glob": "$glob"
-    }
+    },
+    "minimatch@^11.0.22": "11.0.22"
   }
 }
